@@ -184,3 +184,30 @@ class ArtifactTests(unittest.TestCase):
         payload = json.loads(re.search(r'id="schemaData">(.*?)</script>', text, re.S)[1])
         self.assertEqual([item['id'] for item in payload['tables']], ['Ticket'])
         self.assertEqual(payload['tables'][0]['columns'][0]['type'], '长文本')
+
+    def test_schema_canvas_uses_chinese_label_without_changing_entity_id(self):
+        schema_dir = self.root / 'schema-canvas'
+        assets = schema_dir / 'assets'
+        assets.mkdir(parents=True)
+        (assets / 'reference-erd.html').write_text(
+            '<!doctype html><head><title>FinDesk</title><style></style></head>'
+            '<body><script type="application/json" id="schemaData">{}</script>'
+            '<script>const pos={};const byId={};const a=make(\'b\',\'\',t.id),b=make(\'h2\',\'\',t.id);const hay=[t.id,t.description,'
+            'label=`${t.id}，${t.description}`;const s="statement_import_records";</script></body>',
+            encoding='utf-8',
+        )
+        project = copy.deepcopy(self.project)
+        project['business_model'] = {
+            'entities': [{'entity_id': 'E1', 'name': '用户账号', 'description': '登录主体', 'fields': [{'name': 'subject', 'type': 'text'}]}],
+            'relations': [],
+        }
+        with patch('generate_artifacts.resolve', return_value=schema_dir):
+            record = schema_canvas(project, self.root)
+        text = (self.root / record['path']).read_text(encoding='utf-8')
+        payload = json.loads(re.search(r'id="schemaData">(.*?)</script>', text, re.S)[1])
+        self.assertEqual(payload['tables'][0]['id'], 'E1')
+        self.assertEqual(payload['tables'][0]['label'], '用户账号')
+        self.assertIn("make('b','',t.label||t.id)", text)
+        self.assertIn("make('h2','',t.label||t.id)", text)
+        self.assertIn('const hay=[t.id,t.label,t.description,', text)
+        self.assertIn('`${t.label||t.id}，${t.description}`', text)

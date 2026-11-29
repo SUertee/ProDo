@@ -57,6 +57,20 @@ class IntakeTests(unittest.TestCase):
         rows = [json.loads(line) for line in (self.workspace / 'jobs' / job['job_id'] / 'sources.jsonl').read_text().splitlines()]
         self.assertEqual({row['speaker'] for row in rows}, {None})
 
+    def test_timed_meeting_transcript_skips_headers_and_records_speakers(self):
+        self.file.write_text(
+            '2026-11-17 15:00:00 CST|2026-11-17 16:00:00 CST\n\n'
+            'Keywords:\nAI, Skill\n\n'
+            '徐泽华 00:01:02.300\n对，先看工单列表。\n\n'
+            'Speaker 2 00:02:03.400\n同意。',
+            encoding='utf-8',
+        )
+        job = intake.ingest(self.file, self.workspace, 'demo')
+        rows = [json.loads(line) for line in (self.workspace / 'jobs' / job['job_id'] / 'sources.jsonl').read_text().splitlines()]
+        self.assertEqual([row['speaker'] for row in rows], ['徐泽华', 'Speaker 2'])
+        self.assertEqual([row['text'] for row in rows], ['对，先看工单列表。', '同意。'])
+        self.assertEqual([row['locator']['start_seconds'] for row in rows], [62.3, 123.4])
+
     def test_duplicate_concurrent_imports_publish_one_job(self):
         with ThreadPoolExecutor(max_workers=2) as executor:
             jobs = list(executor.map(lambda _: intake.ingest(self.file, self.workspace, 'demo'), range(2)))
