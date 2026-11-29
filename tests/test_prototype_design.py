@@ -292,6 +292,8 @@ class DesignedPrototypeEndToEnd(unittest.TestCase):
             history = json.loads((result['v3'] / 'history.json').read_text())
             self.assertEqual([entry['kind'] for entry in history], ['analysis', 'review', 'generation'])
             self.assertEqual([entry['version'] for entry in history], ['v1', 'v2', 'v3'])
+            # Each entry names its version folder so the workbench can open past versions.
+            self.assertEqual([entry['task_id'] for entry in history], [path.name for path in (result['v1'], result['v2'], result['v3'])])
             self.assertEqual(len(history[1]['decisions']), 11)
             self.assertEqual({item['outcome'] for item in history[1]['decisions']}, {'confirmed'})
             self.assertEqual(history[2]['generated'], [{'capability': 'prototype', 'status': 'success'}])

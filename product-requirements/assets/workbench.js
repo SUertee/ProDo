@@ -32,6 +32,8 @@
   let selectDiagramModule = null;
   let selectBuiltinModule = null;
   const requestedDocument = new URLSearchParams(location.search).get('document');
+  // A past version opened from the version history: shown as it was, without the local tools that would write to it.
+  const readOnly = new URLSearchParams(location.search).has('readonly');
   let selectedDocument = ['proposal.md', 'prd.md'].includes(requestedDocument) ? requestedDocument : 'proposal.md';
   let handoffOpen = requestedDocument === 'agent-prompt.md';
   let handoffMessage = '';
@@ -1396,7 +1398,6 @@
     details.host.querySelector('.module-filters')?.remove();
     if (selectedArchitecture) diagram.select(selectedArchitecture);
     const card = panel('技术架构');
-    if (architecture.review_status !== 'confirmed') card.append(element('span', '设计建议 · 待确认', 'workbench-meta'));
     card.append(diagram.node); content.append(card, details.host);
   }
   function modules() {
@@ -1412,63 +1413,15 @@
     const filtering = queryInput.value || statusInput.value || evidenceInput.value;
     const choices = groups.filter(group => group.items.length || !filtering);
     let selected = choices.find(group => group.key === selectedModule) || choices[0];
-    // Every flow with at least two steps gets a diagram: the Archify page when generated, the built-in drawing otherwise.
-    const flows = (project.business_model?.flows || []).map((flow, index) => ({flow, index})).filter(({flow}) => Array.isArray(flow?.steps) && flow.steps.length >= 2);
-    const flowFile = index => data.artifacts.find(item => item.path === (index === 0 ? 'diagrams/workflow.html' : `diagrams/workflow-${index + 1}.html`));
-    if (moduleView === 'workflow' && !flows.length) moduleView = 'list';
     const tools = element('div', null, 'module-toolbar');
     const switcher = element('div', null, 'view-switcher page-tabs'); switcher.setAttribute('role', 'group'); switcher.setAttribute('aria-label', '需求视图');
     const moduleViews = [['list', '需求列表', 'modules'], ['map', '业务模块', 'technical'], ['usecases', '用例图', 'actors']];
-    if (flows.length) moduleViews.push(['workflow', '流程图', 'technical']);
     for (const [view, label, marker] of moduleViews) {
       const button = iconLabel(element('button', label), marker); button.type = 'button'; button.setAttribute('aria-pressed', String(moduleView === view));
       button.addEventListener('click', () => { moduleView = view; render(); content.querySelector('.view-switcher [aria-pressed="true"]')?.focus(); }); switcher.append(button);
     }
     tools.append(switcher, element('span', visible.length + ' / ' + requirements.length + ' 条需求', 'module-count'));
     content.append(tools);
-    if (moduleView === 'workflow') {
-      if (!flows.some(item => item.index === selectedWorkflowIndex)) selectedWorkflowIndex = flows[0].index;
-      if (flows.length > 1) {
-        content.append(sectionTabs(flows.map(({flow, index}) => [String(index), flow.name || '流程 ' + (index + 1)]), String(selectedWorkflowIndex), '选择业务流程',
-          key => { selectedWorkflowIndex = Number(key); selectedFlowStep = null; render(); }));
-      }
-      const flow = project.business_model.flows[selectedWorkflowIndex];
-      const artifact = flowFile(selectedWorkflowIndex);
-      const card = element('section', null, 'panel diagram-card');
-      card.setAttribute('aria-label', flow.name ? '流程图：' + flow.name : '流程图');
-      if (artifact) {
-        card.append(diagramOpenIcon(artifact.path, '在新页面打开流程图'));
-        const frame = element('iframe', null, 'workbench-preview');
-        frame.style.marginTop = '0'; frame.title = flow.name || '业务流程图'; frame.setAttribute('sandbox', 'allow-scripts allow-forms');
-        frame.src = '../' + artifact.path.split('/').map(encodeURIComponent).join('/');
-        card.append(frame); content.append(card);
-        return;
-      }
-      // Built-in flow: steps follow their transitions (or listed order), same boxes and arrows as the architecture.
-      const steps = flow.steps.map((step, index) => ({...step, id: step.id || 'step-' + (index + 1)}));
-      const transitions = Array.isArray(flow.transitions) && flow.transitions.length ? flow.transitions.map(item => ({from: item.from, to: item.to, label: item.label || item.condition}))
-        : steps.slice(1).map((step, index) => ({from: steps[index].id, to: step.id}));
-      const {rank, columns} = rankColumns(steps.map(step => step.id), transitions);
-      const detail = element('section', null, 'panel architecture-inspector flow-step-detail');
-      const show = id => {
-        selectedFlowStep = id; diagram.select(id);
-        const step = steps.find(item => item.id === id);
-        detail.replaceChildren(element('h2', step.label || step.name || step.id));
-        if (step.actor || step.role) detail.append(element('p', '执行：' + (step.actor || step.role), 'inline-note'));
-        const related = requirements.filter(req => (step.requirement_ids || []).includes(req.requirement_id));
-        if (related.length) { const links = element('div', null, 'component-requirements'); const list = element('div', null, 'index-links'); related.forEach(req => list.append(requirementLink(req))); links.append(element('h3', '关联需求'), list); detail.append(links); }
-        else detail.append(element('p', '关联需求待补充', 'inline-note'));
-      };
-      const diagram = boxDiagram({label: '业务流程：' + (flow.name || '流程'), columns,
-        nodes: steps.map(step => ({id: step.id, column: rank.get(step.id), title: step.label || step.name || step.id, caption: step.actor || step.role || ((step.requirement_ids || []).length ? step.requirement_ids.length + ' 条需求' : '')})),
-        links: transitions, onSelect: show});
-      card.append(element('h2', flow.name || '业务流程', 'flow-title'), diagram.node); content.append(card);
-      if (steps.some(step => step.id === selectedFlowStep)) { content.append(detail); show(selectedFlowStep); }
-      else { detail.hidden = true; content.append(detail); }
-      diagram.node.addEventListener('click', () => { detail.hidden = false; });
-      diagram.node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') detail.hidden = false; });
-      return;
-    }
     if (!selected) { content.append(empty('暂无匹配需求，可调整搜索词或筛选条件')); return; }
     selectedModule = selected.key;
     if (moduleView === 'list') {
@@ -1680,12 +1633,62 @@
     return list;
   }
   // Documents read top to bottom; the left list jumps to a chapter and follows the scroll position.
+  // Business flows belong to the solution: drawn under 方案文档, the Archify page when generated, the built-in drawing otherwise.
+  function drawableFlows() {
+    return (project.business_model?.flows || []).map((flow, index) => ({flow, index})).filter(({flow}) => Array.isArray(flow?.steps) && flow.steps.length >= 2);
+  }
+  function flowDiagrams() {
+    const flows = drawableFlows();
+    const flowFile = index => data.artifacts.find(item => item.path === (index === 0 ? 'diagrams/workflow.html' : `diagrams/workflow-${index + 1}.html`));
+    if (!flows.some(item => item.index === selectedWorkflowIndex)) selectedWorkflowIndex = flows[0].index;
+    if (flows.length > 1) {
+      content.append(sectionTabs(flows.map(({flow, index}) => [String(index), flow.name || '流程 ' + (index + 1)]), String(selectedWorkflowIndex), '选择业务流程',
+        key => { selectedWorkflowIndex = Number(key); selectedFlowStep = null; render(); }));
+    }
+    const flow = project.business_model.flows[selectedWorkflowIndex];
+    const artifact = flowFile(selectedWorkflowIndex);
+    const card = element('section', null, 'panel diagram-card');
+    card.setAttribute('aria-label', flow.name ? '流程图：' + flow.name : '流程图');
+    if (artifact) {
+      card.append(diagramOpenIcon(artifact.path, '在新页面打开流程图'));
+      const frame = element('iframe', null, 'workbench-preview');
+      frame.style.marginTop = '0'; frame.title = flow.name || '业务流程图'; frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+      frame.src = '../' + artifact.path.split('/').map(encodeURIComponent).join('/');
+      card.append(frame); content.append(card);
+      return;
+    }
+    // Built-in flow: steps follow their transitions (or listed order), same boxes and arrows as the architecture.
+    const steps = flow.steps.map((step, index) => ({...step, id: step.id || 'step-' + (index + 1)}));
+    const transitions = Array.isArray(flow.transitions) && flow.transitions.length ? flow.transitions.map(item => ({from: item.from, to: item.to, label: item.label || item.condition}))
+      : steps.slice(1).map((step, index) => ({from: steps[index].id, to: step.id}));
+    const {rank, columns} = rankColumns(steps.map(step => step.id), transitions);
+    const detail = element('section', null, 'panel architecture-inspector flow-step-detail');
+    const show = id => {
+      selectedFlowStep = id; diagram.select(id);
+      const step = steps.find(item => item.id === id);
+      detail.replaceChildren(element('h2', step.label || step.name || step.id));
+      if (step.actor || step.role) detail.append(element('p', '执行：' + (step.actor || step.role), 'inline-note'));
+      const related = requirements.filter(req => (step.requirement_ids || []).includes(req.requirement_id));
+      if (related.length) { const links = element('div', null, 'component-requirements'); const list = element('div', null, 'index-links'); related.forEach(req => list.append(requirementLink(req))); links.append(element('h3', '关联需求'), list); detail.append(links); }
+      else detail.append(element('p', '关联需求待补充', 'inline-note'));
+    };
+    const diagram = boxDiagram({label: '业务流程：' + (flow.name || '流程'), columns,
+      nodes: steps.map(step => ({id: step.id, column: rank.get(step.id), title: step.label || step.name || step.id, caption: step.actor || step.role || ((step.requirement_ids || []).length ? step.requirement_ids.length + ' 条需求' : '')})),
+      links: transitions, onSelect: show});
+    card.append(element('h2', flow.name || '业务流程', 'flow-title'), diagram.node); content.append(card);
+    if (steps.some(step => step.id === selectedFlowStep)) { content.append(detail); show(selectedFlowStep); }
+    else { detail.hidden = true; content.append(detail); }
+    diagram.node.addEventListener('click', () => { detail.hidden = false; });
+    diagram.node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') detail.hidden = false; });
+  }
   function documents() {
-    if (!['proposal.md', 'prd.md'].includes(selectedDocument)) selectedDocument = 'proposal.md';
+    const hasFlows = drawableFlows().length > 0;
+    if (!['proposal.md', 'prd.md', ...(hasFlows ? ['flows'] : [])].includes(selectedDocument)) selectedDocument = 'proposal.md';
     const name = selectedDocument;
-    const tabs = sectionTabs([['proposal.md', '项目方案', 'documents'], ['prd.md', 'PRD', 'modules']], name, '文档类型', key => { selectedDocument = key; documentChapter = 0; documentEditing = false; documentMessage = ''; render(); });
+    const tabs = sectionTabs([['proposal.md', '项目方案', 'documents'], ['prd.md', 'PRD', 'modules'], ...(hasFlows ? [['flows', '业务流程', 'technical']] : [])], name, '文档类型', key => { selectedDocument = key; documentChapter = 0; documentEditing = false; documentMessage = ''; render(); });
     tabs.classList.add('document-type-tabs', 'page-tabs');
     content.append(tabs);
+    if (name === 'flows') { flowDiagrams(); return; }
     const text = documentDrafts[name] ?? data.documents[name] ?? '';
     const chunks = text.split(/(?=^## )/m);
     let intro = chunks.shift() || '';
@@ -2602,6 +2605,13 @@
       if (entry.version === project.artifact_version) head.append(element('span', '当前', 'version-current'));
       const meta = element('span', null, 'version-timeline-meta');
       meta.append(element('code', entry.version), element('span', shortTime(entry.created)));
+      // Past versions open read-only in a new tab; only the local service can serve them, so the link needs it.
+      const folder = entry.task_id || serverState?.tasks?.find(task => task.version === entry.version && task.status === 'completed')?.id;
+      if (serverState && !readOnly && folder && entry.version !== project.artifact_version) {
+        const open = iconLabel(element('a', '打开这一版', 'source-link version-open'), 'external');
+        open.href = '/versions/' + encodeURIComponent(folder) + '/workbench/index.html?readonly#review'; open.target = '_blank'; open.rel = 'noopener';
+        meta.append(open);
+      }
       head.append(meta);
       item.append(head);
       const facts = [];
@@ -2677,6 +2687,10 @@
   function render() {
     moduleFrame = null; selectDiagramModule = null; selectBuiltinModule = null;
     content.replaceChildren();
+    if (readOnly) {
+      const note = element('p', '正在查看历史版本 ' + project.artifact_version + '（只读），评审和修改请回到当前版本的工作台。', 'readonly-note');
+      content.append(note);
+    }
     const title = document.getElementById('page-title');
     title.textContent = views[active];
     iconLabel(title, active);
@@ -2872,7 +2886,7 @@
   });
   window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
   navigate(location.hash.slice(1));
-  if (location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  if (!readOnly && location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
     refreshLocal().then(render).catch(error => { intakeMessage = error.message; });
   }
 })();

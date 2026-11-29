@@ -340,7 +340,7 @@ class Workflow:
                     artifact_root = folder / ('artifacts-' + uuid.uuid4().hex)
                     artifact_root.mkdir()
                     records, extra['generation.json'] = build_artifacts(checked, sources, artifact_root, request, baseline)
-                extra['history.json'] = request.get('history', []) + [history_entry(task['kind'], checked, request, diff, extra.get('generation.json'))]
+                extra['history.json'] = request.get('history', []) + [history_entry(task['kind'], checked, request, diff, extra.get('generation.json'), request_id)]
                 publish(checked, sources, destination, folder / 'materials', review_data=review, supplementary=extra, artifact_root=artifact_root, artifact_records=records)
             with sqlite3.connect(self.database) as db:
                 db.execute('UPDATE tasks SET status=?, result_hash=?, pid=NULL, execution_token=NULL, error=NULL, updated=? WHERE id=?', ('completed', result_hash, now(), request_id))
@@ -452,10 +452,10 @@ def build_artifacts(project, sources, root, request, baseline):
     return reused_records + records, summary
 
 
-def history_entry(kind, project, request, diff, generation):
+def history_entry(kind, project, request, diff, generation, task_id=None):
     """One line of the version history: how this version was made and from which decisions."""
     decisions = (request.get('review_notes') or {}).get('decisions') or []
-    return {'version': project['artifact_version'], 'baseline_version': request['baseline_version'], 'kind': kind, 'created': now(),
+    return {'version': project['artifact_version'], **({'task_id': task_id} if task_id else {}), 'baseline_version': request['baseline_version'], 'kind': kind, 'created': now(),
             'changes': len(diff.get('changes', [])), 'conflicts': len(diff.get('conflicts', [])),
             'decisions': [{key: item.get(key) for key in ('target', 'outcome', 'comment', 'reviewer', 'decided_at', 'created_at') if item.get(key) not in (None, '')} for item in decisions],
             'document': (request.get('document_edit') or {}).get('document'),
