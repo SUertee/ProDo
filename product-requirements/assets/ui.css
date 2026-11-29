@@ -171,7 +171,8 @@ form.ui-stack { max-width: 640px; gap: 20px; }
 /* Demo-only switches sit apart from the product UI, so nobody mistakes them for a feature. */
 .ui-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius-sm); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (max-width: 899px) {
-  .ui-shell { grid-template-columns: minmax(0, 1fr); }
+  /* Stacked: the bar keeps its own height instead of sharing the full-screen minimum with the page. */
+  .ui-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: start; }
   .ui-main { padding: 16px; }
   .ui-card { padding: min(var(--ui-card-padding), 16px); }
   .ui-split { grid-template-columns: minmax(0, 1fr); }
