@@ -9,7 +9,9 @@ html,body{overflow-x:clip}
 .ui-nav a[aria-current="page"]{background:var(--ui-nav-active)}
 .pt-role{display:grid;gap:6px;font-size:var(--ui-text-sm)}
 .pt-role select{min-height:40px;padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-nav-line);background:var(--ui-nav-hover);color:var(--ui-nav-ink);font:inherit}
-.pt-notice{margin:0 0 20px;font-size:var(--ui-text-xs);color:var(--ui-muted)}
+.pt-notice{margin:auto 0 0;padding:0 12px;overflow:hidden;font-size:var(--ui-text-xs);color:var(--ui-nav-muted);white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:899px){.pt-notice{display:none}}
+.pt-mobile .pt-notice,html:not([data-archetype="workspace"]):not([data-archetype="dashboard"]) .pt-notice{display:none}
 .pt-page:focus{outline:none}
 .pt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(480px,calc(100vw - 32px));padding:12px 18px;border-radius:var(--ui-radius);background:var(--ui-nav);color:var(--ui-nav-ink);box-shadow:var(--ui-shadow-overlay);z-index:20}
 .pt-toast[data-kind="error"]{background:var(--ui-danger)}
@@ -55,7 +57,7 @@ html[data-archetype="chat"] .pt-feedback{bottom:104px}
 html[data-picking] #screen,html[data-picking] #screen *{cursor:crosshair !important}
 .pt-pick-target{outline:2px solid var(--ui-accent) !important;outline-offset:2px;background-color:var(--ui-accent-soft)}
 </style><style id="page-styles"></style></head>
-<body><div class="ui-shell"><aside class="ui-nav"><h1 id="project-name"></h1><label class="pt-role" id="role-picker" hidden>当前角色<select id="role"></select></label><nav id="pages" aria-label="原型页面"></nav></aside><main class="ui-main"><p class="pt-notice" id="notice"></p><div id="screen"></div></main></div>
+<body><div class="ui-shell"><aside class="ui-nav"><h1 id="project-name"></h1><label class="pt-role" id="role-picker" hidden>当前角色<select id="role"></select></label><nav id="pages" aria-label="原型页面"></nav><p class="pt-notice" id="notice"></p></aside><main class="ui-main"><div id="screen"></div></main></div>
 <div class="pt-toast" id="toast" role="status" aria-live="polite" hidden></div>
 <button class="ui-button primary pt-feedback" id="feedback" type="button" hidden>提意见</button>
 <div class="pt-pickbar" id="pickbar" role="dialog" aria-label="选择要提意见的位置" hidden><span>点选原型上要提意见的位置</span><button class="ui-button" id="pick-page" type="button">对整页提意见</button><button class="ui-button" id="pick-cancel" type="button">取消</button></div>
@@ -111,7 +113,8 @@ html[data-picking] #screen,html[data-picking] #screen *{cursor:crosshair !import
     const nav = document.getElementById('pages'); nav.replaceChildren();
     // Side navigation follows the solution's business modules: a heading whenever the module changes.
     const moduleNames = Object.fromEntries((data.modules || []).map(item => [item.module_id, item.name]));
-    const grouped = (data.modules || []).length > 1;
+    // Module headings only help once the list is long; a short list reads better as plain links.
+    const grouped = (data.modules || []).length > 1 && data.pages.filter(page => page.nav !== false).length > 6;
     let lastModule;
     for (const page of data.pages) {
       if (page.nav === false || !allowed(page)) continue;
@@ -252,7 +255,8 @@ html[data-picking] #screen,html[data-picking] #screen *{cursor:crosshair !import
   }
 
   document.getElementById('project-name').textContent = data.name;
-  document.getElementById('notice').textContent = '交互原型 · ' + data.artifact_version + ' · 示例数据，操作只在本页面内模拟';
+  document.getElementById('notice').textContent = '原型 ' + data.artifact_version + ' · 示例数据';
+  document.getElementById('notice').title = '交互原型，数据为示例，操作只在本页面内模拟';
   const archetype = data.positioning.archetype || 'workspace';
   document.documentElement.dataset.archetype = archetype;
   document.documentElement.dataset.nav = (data.theme && data.theme.nav) || 'dark';

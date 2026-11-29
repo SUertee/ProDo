@@ -58,6 +58,7 @@
   /* per-project design spec knobs (font, density, elevation); prototypes override them from positioning.theme */
   --ui-font: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
   --ui-font-heading: var(--ui-font);
+  --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --ui-control-height: 44px;
   --ui-card-padding: 24px;
   --ui-card-shadow: none;
@@ -123,7 +124,7 @@ a { color: var(--ui-accent-ink); text-underline-offset: 3px; }
 .ui-list > li:first-child { border-top: 0; }
 .ui-card .ui-list { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .ui-card .ui-list > li { padding-inline: 0; }
-.ui-steps { display: flex; gap: 8px; margin: 0 0 32px; padding: 0; list-style: none; counter-reset: step; }
+.ui-steps { display: flex; gap: 8px; min-width: 0; max-width: 100%; margin: 0 0 32px; padding: 0; overflow-x: auto; list-style: none; counter-reset: step; scrollbar-width: none; }
 .ui-steps li { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; counter-increment: step; }
 .ui-steps li:last-child { flex: none; }
 .ui-steps li::before { content: counter(step); flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--ui-border-strong); border-radius: 50%; background: var(--ui-surface); font-size: var(--ui-text-xs); font-weight: 600; }
@@ -169,6 +170,29 @@ form.ui-stack { max-width: 640px; gap: 20px; }
 .ui-note.warning { background: var(--ui-warning-soft); color: var(--ui-warning); }
 .ui-note .ui-button { min-height: 32px; padding: 4px 12px; font-size: var(--ui-text-sm); }
 /* Demo-only switches sit apart from the product UI, so nobody mistakes them for a feature. */
+/* Visual building blocks: show state with a bar, a switch or a line instead of a sentence. */
+.ui-progress { display: block; width: 100%; height: 6px; border: 0; border-radius: var(--ui-radius-pill); background: var(--ui-surface-muted); overflow: hidden; appearance: none; }
+.ui-progress::-webkit-progress-bar { background: var(--ui-surface-muted); border-radius: var(--ui-radius-pill); }
+.ui-progress::-webkit-progress-value { background: var(--ui-accent); border-radius: var(--ui-radius-pill); }
+.ui-progress::-moz-progress-bar { background: var(--ui-accent); border-radius: var(--ui-radius-pill); }
+.ui-stat .ui-progress { margin-top: 8px; }
+.ui-segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--ui-radius); background: var(--ui-surface-muted); }
+.ui-segmented button { min-height: 34px; padding: 4px 14px; border: 0; border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-ink-2); font: inherit; font-size: var(--ui-text-sm); cursor: pointer; }
+.ui-segmented button[aria-pressed="true"] { background: var(--ui-surface); color: var(--ui-ink); font-weight: 600; box-shadow: var(--ui-card-shadow); }
+.ui-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.ui-card-head h2 { margin: 0; font-size: var(--ui-text-lg); }
+.ui-row-main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ui-row-main > span { overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; text-overflow: ellipsis; }
+.ui-row-button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ui-time { flex: none; min-width: 44px; color: var(--ui-muted); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+.ui-mono { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
+.ui-timeline { margin: 0; padding: 0; list-style: none; }
+.ui-timeline > li { position: relative; padding: 0 0 20px 26px; }
+.ui-timeline > li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 10px; height: 10px; border: 2px solid var(--ui-border-strong); border-radius: 50%; background: var(--ui-surface); }
+.ui-timeline > li::after { content: ""; position: absolute; left: 10px; top: 22px; bottom: 2px; width: 1px; background: var(--ui-border); }
+.ui-timeline > li:last-child { padding-bottom: 0; }
+.ui-timeline > li:last-child::after { display: none; }
+.ui-timeline > li[aria-current="true"]::before { border-color: var(--ui-accent); background: var(--ui-accent); }
 .ui-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius-sm); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (max-width: 899px) {
   /* Stacked: the bar keeps its own height instead of sharing the full-screen minimum with the page. */
