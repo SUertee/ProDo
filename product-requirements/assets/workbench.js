@@ -2620,8 +2620,12 @@
           list.append(item);
         }
         card.append(list); content.append(card);
+      } else {
+        // The notes card always sits under the version history, so where notes will appear is never a guess.
+        const card = panel('评审意见', 'review'); card.classList.add('review-log');
+        card.append(element('p', '还没有评审意见。在「功能需求」里给需求下结论，或在「原型预览」里提修改意见后，会记在这里。', 'inline-note'));
+        content.append(card);
       }
-      if (!seen.size && !changes.length && !conflicts.length && !(data.history || []).length) content.append(empty('还没有评审记录。在「功能需求」里对需求给出结论或修改后，会记在这里'));
       return;
     }
   }
