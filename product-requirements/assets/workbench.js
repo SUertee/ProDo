@@ -2200,14 +2200,31 @@
       }
       scroll.append(table); detail.append(scroll);
     } else detail.append(empty('实体字段待确认'));
+    // Relations read as a sentence (每个原话片段属于一个会议), with the cardinality, kind and joining columns underneath.
     const nearby = links.filter(link => link.from === key || link.to === key);
     if (nearby.length) {
+      const section = element('section', null, 'entity-section'); section.append(element('h3', '关系'));
       const list = element('ul', null, 'entity-relations');
-      for (const link of nearby) list.append(element('li', (entitiesById.get(link.from)?.name || link.from) + ' → ' + (entitiesById.get(link.to)?.name || link.to) + ' · ' + (link.cardinality || '关系待确认') + (link.label ? ' · ' + link.label : '')));
-      detail.append(list);
+      const nameOf = id => entitiesById.get(id)?.name || id;
+      for (const link of nearby) {
+        const from = nameOf(link.from), to = nameOf(link.to);
+        const sentence = {'N:1': `每个${from}属于一个${to}`, '1:N': `每个${from}有多个${to}`, '1:1': `每个${from}对应一个${to}`, 'N:N': `${from}与${to}多对多`, 'M:N': `${from}与${to}多对多`}[String(link.cardinality || '').toUpperCase()] || `${from} → ${to}`;
+        const label = String(link.label || '').replace(/[（(]建模建议[）)]/g, '').trim();
+        const columns = link.from_field && link.to_field ? `${link.from}.${link.from_field} → ${link.to}.${link.to_field}` : '';
+        const row = element('li');
+        row.append(element('span', sentence + (label && !sentence.includes(label) ? '（' + label + '）' : ''), 'relation-sentence'));
+        row.append(element('span', [link.cardinality, link.kind === 'foreign_key' ? '外键' : '逻辑关系', columns].filter(Boolean).join(' · '), 'relation-meta'));
+        list.append(row);
+      }
+      section.append(list); detail.append(section);
     }
     const reqs = requirements.filter(req => entity.requirement_ids?.includes(req.requirement_id));
-    if (reqs.length) { const used = element('p', '相关需求：', 'inline-note entity-reqs'); reqs.forEach(req => used.append(requirementLink(req))); detail.append(used); }
+    if (reqs.length) {
+      const section = element('section', null, 'entity-section'); section.append(element('h3', '相关需求'));
+      const list = element('ul', null, 'entity-reqs');
+      for (const req of reqs) { const row = element('li'); row.append(element('code', req.requirement_id), requirementLink(req)); list.append(row); }
+      section.append(list); detail.append(section);
+    }
     return detail;
   }
   function database() {

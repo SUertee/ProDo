@@ -881,8 +881,18 @@ video { width: 100%; max-height: 520px; margin-top: 20px; background: var(--ui-n
 .version-changes .version-change { margin: 6px 0 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .version-changes .version-change.conflict { color: var(--ui-warning); }
 
-.entity-relations { margin: 12px 0 0; padding-inline-start: 18px; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.entity-reqs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+/* Entity detail: the field table runs to the card edges with its text on the same left edge as the heading. */
+.entity-detail .data-table-scroll { margin-inline: -24px; border-block: 1px solid var(--ui-border); }
+.entity-detail .data-table th, .entity-detail .data-table td { padding-inline: 12px; }
+.entity-detail .data-table th:first-child, .entity-detail .data-table td:first-child { padding-inline-start: 24px; }
+.entity-detail .data-table th:last-child, .entity-detail .data-table td:last-child { padding-inline-end: 24px; }
+.entity-section { margin-top: 20px; }
+.entity-section h3 { margin: 0 0 8px; font-size: var(--ui-text-sm); }
+.entity-relations, .entity-reqs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
+.relation-sentence { display: block; color: var(--ui-ink); }
+.relation-meta { display: block; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.entity-reqs li { display: flex; align-items: baseline; gap: 10px; }
+.entity-reqs code { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 
 .intake-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .intake-row-info { display: grid; gap: 2px; min-width: 0; }
@@ -994,7 +1004,7 @@ video { width: 100%; max-height: 520px; margin-top: 20px; background: var(--ui-n
 .page-tabs [aria-pressed="true"], .page-tabs [aria-selected="true"] { background: transparent; color: var(--ui-accent-ink); border-bottom-color: var(--ui-accent); font-weight: 600; }
 .page-tabs .label-icon { color: currentColor; }
 .module-toolbar .page-tabs { border-bottom: 0; }
-.api-related .source-link, .entity-reqs .source-link { display: inline; padding: 0; font-size: var(--ui-text-sm); }
+.api-related .source-link, .entity-reqs .source-link { display: inline; min-height: 0; padding: 0; font-size: var(--ui-text-sm); }
 /* Every page header is the same height whether or not it carries search / filter buttons, so tabs start at the same line. */
 .page-header { min-height: 44px; margin-bottom: 18px; }
 .page-header .workbench-toolbar { min-height: 0; }
@@ -1027,7 +1037,6 @@ video { width: 100%; max-height: 520px; margin-top: 20px; background: var(--ui-n
 .decision-outcome.outcome-needs_changes { background: var(--ui-warning-soft); color: var(--ui-warning); }
 .version-more { margin-top: 4px; }
 .entity-detail-slot:empty { display: none; }
-.entity-detail .entity-relations { margin-top: 12px; }
 /* Page-by-page prototype review */
 .prototype-review-bar { display: grid; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface); }
 .prototype-review-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
