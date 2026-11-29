@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 18 624 272" width="624" height="272" fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round">
+  <!-- ProDo wordmark, bold cut: same letter shapes as the thin cut, stroke 30, spacing reopened so bowls don't merge. -->
+  <path d="M40 96 V272"/>
+  <circle cx="94" cy="150" r="54"/>
+  <path d="M182 204 V140 A44 44 0 0 1 226 96"/>
+  <circle cx="290" cy="150" r="54"/>
+  <circle cx="432" cy="150" r="54"/>
+  <path d="M486 204 V36"/>
+  <path d="M627.2 140.6 A54 54 0 1 1 583.4 96.8"/>
+  <circle cx="612.2" cy="111.8" r="20" fill="#ff2442" stroke="none"/>
+</svg>
