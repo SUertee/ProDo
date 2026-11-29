@@ -865,20 +865,38 @@
     const meeting = selected.meetings[0];
     const details = element('div', null, 'selection-detail meeting-workspace');
     const card = element('section', null, 'meeting-reader');
-    const toolbar = element('div', null, 'meeting-filebar');
-    const selector = element('select'); selector.id = 'meeting-material'; selector.setAttribute('aria-label', '选择会议素材');
-    for (const entry of entries) {
-      const option = element('option', entry.title); option.value = entry.key; selector.append(option);
+    const highlightCount = entry => (entry.meetings[0]?.highlights || []).filter(item => item.text).length;
+    // Several meetings: one card each, newest first, so dates and sizes are visible without opening a menu.
+    if (entries.length > 1) {
+      const order = [...entries].sort((a, b) => Number(Boolean(a.context)) - Number(Boolean(b.context)) || String(b.meetings[0]?.date || '').localeCompare(String(a.meetings[0]?.date || '')));
+      const list = element('div', null, 'meeting-list'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', '选择会议素材');
+      for (const entry of order) {
+        const item = element('button', null, 'meeting-card' + (entry.context ? ' meeting-card-context' : '')); item.type = 'button';
+        item.dataset.key = entry.key; item.setAttribute('aria-pressed', String(entry.key === selected.key));
+        const when = [entry.meetings[0]?.date, entry.meetings[0]?.duration_label].filter(Boolean).join(' · ');
+        const size = entry.context ? entry.meta : [entry.sources.length + ' 段原话', highlightCount(entry) ? highlightCount(entry) + ' 条重点' : ''].filter(Boolean).join(' · ');
+        item.append(element('strong', entry.title), ...(when ? [element('span', when)] : []), element('span', size));
+        item.addEventListener('click', () => {
+          selectedMaterial = entry.key; selectedSource = null; materialPage = 0; materialReader = 'highlights'; materialQuery = '';
+          render(); content.querySelector(`.meeting-card[data-key="${CSS.escape(entry.key)}"]`)?.focus();
+        });
+        list.append(item);
+      }
+      content.append(list);
+      // On narrow screens the cards scroll sideways; keep the open meeting in view.
+      (window.requestAnimationFrame || setTimeout)(() => { const current = list.querySelector('[aria-pressed="true"]'); if (current && list.scrollWidth > list.clientWidth) list.scrollLeft = current.offsetLeft - list.offsetLeft; });
     }
-    selector.value = selected.key;
-    selector.addEventListener('change', () => {
-      selectedMaterial = selector.value; selectedSource = null; materialPage = 0; materialReader = 'highlights'; materialQuery = '';
-      render(); document.getElementById('meeting-material').focus();
-    });
-    const metadata = [meeting?.date, meeting?.duration_label, selected.meta].filter(Boolean);
-    // A single meeting needs no picker; show its name as plain text.
-    const picker = entries.length > 1 ? selector : element('strong', selected.title, 'meeting-name');
-    toolbar.append(picker, iconLabel(element('span', metadata.join(' · '), 'material-metadata'), 'clock'));
+    const toolbar = element('div', null, 'meeting-filebar');
+    toolbar.id = 'meeting-material'; toolbar.tabIndex = -1; toolbar.dataset.key = selected.key;
+    const heading = element('div', null, 'meeting-heading');
+    heading.append(element('h2', selected.title, 'meeting-name'));
+    const facts = element('div', null, 'meeting-facts');
+    const kind = selected.context ? '' : ({transcript: '逐字稿', recording: '音视频', context: '前情资料'}[selected.material?.kind] || '会议原话');
+    for (const [text, name] of [[meeting?.date, 'clock'], [meeting?.duration_label && '时长 ' + meeting.duration_label, 'history'], [selected.context ? selected.meta : kind + ' · ' + selected.sources.length + ' 段原话', 'documents'], [highlightCount(selected) ? highlightCount(selected) + ' 条重点' : '', 'quote']]) {
+      if (text) facts.append(iconLabel(element('span', text), name));
+    }
+    heading.append(facts);
+    toolbar.append(heading);
     const attached = data.attachments.find(item => item.material_id === selected.material?.material_id);
     const actions = element('div', null, 'document-actions');
     if (attached) {
@@ -890,7 +908,7 @@
       try {
         const url = new URL(meeting.url);
         if (url.protocol === 'https:' && (url.hostname === 'feishu.cn' || url.hostname.endsWith('.feishu.cn') || url.hostname.endsWith('.larksuite.com'))) {
-          const link = element('a', '打开飞书妙记', 'button small');
+          const link = iconLabel(element('a', '打开飞书妙记', 'button small'), 'external');
           link.href = url.href; link.target = '_blank'; link.rel = 'noopener'; actions.append(link);
         }
       } catch { /* Keep the original URL in project data. */ }
@@ -2085,14 +2103,18 @@
       const scroll = element('div', null, 'data-table-scroll');
       const table = element('table', null, 'data-table');
       const head = table.createTHead().insertRow();
-      for (const label of ['字段', '类型', '说明']) { const cell = element('th', label); cell.scope = 'col'; head.append(cell); }
+      // The 说明 column appears only when some field explains itself; a column of dashes says nothing.
+      const note = field => field.description || field.note || '';
+      const explained = entity.fields.some(note);
+      for (const label of explained ? ['字段', '类型', '说明'] : ['字段', '类型']) { const cell = element('th', label); cell.scope = 'col'; head.append(cell); }
       const body = table.createTBody();
       for (const field of entity.fields) {
         const row = body.insertRow();
-        row.insertCell().textContent = field.name || field.field_id || '';
+        const nameCell = row.insertCell();
+        if (field.label) nameCell.append(element('span', field.label, 'field-label'));
+        nameCell.append(element('code', field.name || field.field_id || ''));
         row.insertCell().textContent = typeLabel(field.type);
-        const {name, field_id, type, ...rest} = field;
-        row.insertCell().textContent = field.description || field.note || (Object.keys(rest).length ? Object.entries(rest).map(([k, value]) => k + '：' + display(value)).join('；') : '—');
+        if (explained) row.insertCell().textContent = note(field) || '待补充';
       }
       scroll.append(table); detail.append(scroll);
     } else detail.append(empty('实体字段待确认'));
@@ -2475,53 +2497,70 @@
     const req = requirements.find(item => item.requirement_id === target);
     return {name: req?.title || nfrTitle(target) || target || '评审意见', outcome: labels[record.outcome] || record.outcome, comment: record.comment};
   }
-  // How each version came to be, newest first: analysis, verdicts applied (with the decisions), generation, edits.
+  // How each version came to be, newest first: one line saying what happened, then only what changed.
+  let historyExpanded = false;
   function versionHistory() {
     const history = (data.history || []).slice().reverse();
     if (!history.length) return;
     const card = panel('版本记录', 'history');
     card.classList.add('version-history');
-    const kinds = {analysis: '分析会议', review: '评审生效', generation: '生成成果', document: '修改文档'};
     const outcomes = {confirmed: '确认', needs_changes: '需要修改', parked: '暂缓'};
     const capabilities = {architecture: '技术架构', modules: '业务模块', erd: '数据模型', workflow: '流程图', prototype: '原型'};
-    const list = element('ol', null, 'version-history-list');
-    for (const entry of history) {
+    const documents = {'proposal.md': '方案文档', 'prd.md': 'PRD'};
+    const name = item => {
+      if (item.capability === 'workflow' && Number.isInteger(item.flow_index)) {
+        const flow = project.business_model?.flows?.[item.flow_index];
+        return '流程图' + (flow?.name ? '（' + flow.name + '）' : ' ' + (item.flow_index + 1));
+      }
+      return capabilities[item.capability] || item.capability;
+    };
+    const list = element('ol', null, 'version-timeline');
+    const shown = historyExpanded ? history : history.slice(0, 5);
+    shown.forEach((entry, index) => {
       const item = element('li', null, entry.version === project.artifact_version ? 'current' : '');
-      const head = element('div', null, 'version-history-head');
-      head.append(element('strong', entry.version), element('span', kinds[entry.kind] || entry.kind, 'pr-kind'), element('span', (entry.baseline_version ? '基于 ' + entry.baseline_version + ' · ' : '') + shortTime(entry.created), 'inline-note'));
+      // Carried-over outputs are noise here; only what this version produced or changed is listed.
+      const fresh = (entry.generated || []).filter(item => item.status === 'success' && !item.reused_from).map(name);
+      const failed = (entry.generated || []).filter(item => item.status === 'failed').map(name);
+      const decisions = entry.decisions || [];
+      const title = {
+        analysis: '分析会议' + (entry.changes ? '，' + entry.changes + ' 处需求变化' : ''),
+        review: decisions.length ? decisions.length + ' 条评审结论生效' : '评审生效',
+        generation: fresh.length ? '生成' + fresh.join('、') : '重新生成',
+        document: '修改' + (documents[entry.document] || entry.document || '文档'),
+      }[entry.kind] || entry.kind;
+      const head = element('div', null, 'version-timeline-head');
+      head.append(element('strong', title));
+      if (entry.version === project.artifact_version) head.append(element('span', '当前', 'version-current'));
+      const meta = element('span', null, 'version-timeline-meta');
+      meta.append(element('code', entry.version), element('span', shortTime(entry.created)));
+      head.append(meta);
       item.append(head);
       const facts = [];
-      if (entry.decisions?.length) {
-        facts.push(entry.decisions.length + ' 条评审结论生效');
-      }
-      if (entry.changes) facts.push(entry.changes + ' 处内容变化');
+      if (entry.kind !== 'generation' && fresh.length) facts.push('生成' + fresh.join('、'));
+      if (failed.length) facts.push(failed.join('、') + '生成失败');
       if (entry.conflicts) facts.push(entry.conflicts + ' 处需核对');
-      if (entry.document) facts.push('修改 ' + entry.document);
-      const made = (entry.generated || []).filter(item => item.status === 'success');
-      // Outputs regenerated in this version vs. carried over unchanged from an earlier one.
-      const name = item => {
-        if (item.capability === 'workflow' && Number.isInteger(item.flow_index)) {
-          const flow = project.business_model?.flows?.[item.flow_index];
-          return '流程图' + (flow?.name ? '（' + flow.name + '）' : ' ' + (item.flow_index + 1));
-        }
-        return capabilities[item.capability] || item.capability;
-      };
-      const fresh = made.filter(item => !item.reused_from);
-      if (fresh.length) facts.push('新生成：' + fresh.map(name).join('、'));
-      const reused = made.filter(item => item.reused_from);
-      if (reused.length) facts.push('沿用' + (reused.every(item => item.reused_from === entry.baseline_version) ? '上一版' : '旧版') + '：' + reused.map(name).join('、'));
-      if (facts.length) item.append(element('p', facts.join(' · '), 'version-history-facts'));
-      if (entry.decisions?.length) {
-        const rows = element('ul', null, 'version-history-decisions');
-        for (const decision of entry.decisions) {
+      // The baseline is only worth saying when it is not simply the entry below.
+      const previous = history[history.indexOf(entry) + 1];
+      if (entry.baseline_version && previous && previous.version !== entry.baseline_version) facts.push('基于 ' + entry.baseline_version);
+      if (facts.length) item.append(element('p', facts.join(' · '), 'version-timeline-facts'));
+      if (decisions.length) {
+        const rows = element('ul', null, 'version-timeline-decisions');
+        for (const decision of decisions) {
           const req = requirements.find(r => r.requirement_id === decision.target) || (project.nfrs || []).find(n => n.nfr_id === decision.target);
-          rows.append(element('li', (req?.title || decision.target) + '：' + (outcomes[decision.outcome] || decision.outcome) + (decision.comment ? ' · ' + decision.comment : '')));
+          const row = element('li');
+          row.append(element('span', outcomes[decision.outcome] || decision.outcome, 'decision-outcome outcome-' + decision.outcome), element('span', (req?.title || decision.target) + (decision.comment ? '：' + decision.comment : '')));
+          rows.append(row);
         }
         item.append(rows);
       }
       list.append(item);
-    }
+    });
     card.append(list);
+    if (history.length > 5) {
+      const more = element('button', historyExpanded ? '收起' : '显示更早的 ' + (history.length - 5) + ' 个版本', 'source-link version-more'); more.type = 'button';
+      more.addEventListener('click', () => { historyExpanded = !historyExpanded; render(); });
+      card.append(more);
+    }
     content.append(card);
   }
   function technical() {

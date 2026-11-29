@@ -457,8 +457,8 @@ def render_agent_prompt(project, sources, questions):
     if entities:
         lines += ['## 业务数据模型', '', '候选模型，字段与关系以现有数据库为准。', '']
         for entity in entities:
-            fields = '、'.join(field.get('name', '') for field in entity.get('fields', []) if isinstance(field, dict))
-            lines.append(f'- **{entity.get("name")}**：{fields or "字段待确认"}')
+            fields = '、'.join(f'{field["label"]}（{field.get("name", "")}）' if field.get('label') else field.get('name', '') for field in entity.get('fields', []) if isinstance(field, dict))
+            lines.append(f'- **{entity.get("name") or entity.get("entity_id")}**：{fields or "字段待确认"}')
         lines.append('')
     architecture = project.get('technical_architecture') or {}
     if architecture.get('components'):

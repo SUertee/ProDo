@@ -71,9 +71,13 @@ meetings 可补充 date、duration_label、url 和 highlights。highlights 为�
 
 可选 nfrs 记录性能、权限、设备、可靠性、审计等非功能需求，结构与需求卡一致并使用 NFR-ID。可选 prototype_design 记录项目定位、角色、页面、示例数据和页面内容。两者的字段、检查规则和生成方式见 [原型设计与生成](prototype.md)。NFR 在工作台“功能需求”列表中单独成组，和功能需求一样就地评审（确认／需要修改／暂缓），生成新版本后状态生效。
 
+## 业务数据模型
+
+business_model.entities 每项用 entity_id 作英文标识（如 `meeting`），name 写给人看的中文名（如「会议」），可选 description 说明用途。fields 每项用 name 作英文字段名（如 `meeting_id`，供开发对接数据库），label 写中文名（如「会议编号」），description 用一句话写清存什么、取值或来源（如「评审状态：草稿、已确认、需修改，由负责人在工作台修改」），type、nullable、primary_key 等描述约束。relations 的 from、to 引用 entity_id。数据模型页、工作台字段表和开发交接说明都显示中文名，英文标识保留在旁边，字段说明显示在中文名下方；中文名缺失时退回英文。
+
 ## 技术架构
 
-可选 technical_architecture 独立于 modules 和 business_model.flows，在原型确认后按原型页面整理，见 [原型设计与生成](prototype.md#原型之后技术设计)。layers 为带唯一 id、name 的层次；components 为带唯一 id、name、layer 的组件，可用 runtime 说明运行环境，page_ids 写它服务的原型页面；connections 以 from、to 连接实际组件。review_status 默认 draft，requirement_ids 和 source_refs 关联已有需求和来源。层次与组件身份、连接端点及引用均经输入校验。
+可选 technical_architecture 独立于 modules 和 business_model.flows，在原型确认后按原型页面整理，见 [原型设计与生成](prototype.md#原型之后：技术设计)。layers 为带唯一 id、name 的层次；components 为带唯一 id、name、layer 的组件，可用 runtime 说明运行环境，page_ids 写它服务的原型页面；connections 以 from、to 连接实际组件。review_status 默认 draft，requirement_ids 和 source_refs 关联已有需求和来源。层次与组件身份、连接端点及引用均经输入校验。
 
 技术架构用于说明实现组件、运行边界与连接，不能把业务流程步骤直接改名为架构。待确认的工程建议标明 evidence_type=suggested 与 draft。通过 architecture 生成任务适配到 Archify，工作台沙箱嵌入产物并按内容高度调整；没有产物时以基础 SVG 展示。用例图来自需求角色和功能名称，只表达需求中的角色关联，不推导权限模型、include 或 extend 关系。
 
