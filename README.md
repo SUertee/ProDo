@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/prodo-wordmark-dark.svg">
+    <img alt="ProDo" src="docs/assets/brand/prodo-wordmark-light.svg" height="96">
+  </picture>
+</p>
+
 # ProDo · Product Done
 
 **让更多人把想法做成自己的产品：一场会议进来，一份经人确认的需求和一个能点的产品原型出去。**

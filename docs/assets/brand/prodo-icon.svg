@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- ProDo icon: "p." — the wordmark's first letter, ended with the red dot (done). -->
+  <rect width="512" height="512" rx="112" fill="#0f1b33"/>
+  <g fill="none" stroke="#ffffff" stroke-width="56" stroke-linecap="round">
+    <path d="M170 150 V408"/>
+    <circle cx="250" cy="230" r="80"/>
+  </g>
+  <circle cx="368" cy="372" r="36" fill="#ff2442"/>
+</svg>

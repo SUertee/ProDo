@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- ProDo avatar: the icon on a circle, for profile pictures that crop round. -->
+  <circle cx="256" cy="256" r="256" fill="#0f1b33"/>
+  <g fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round">
+    <path d="M182 162 V392"/>
+    <circle cx="256" cy="236" r="74"/>
+  </g>
+  <circle cx="364" cy="358" r="33" fill="#ff2442"/>
+</svg>
