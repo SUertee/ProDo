@@ -113,12 +113,16 @@ async function settle() {
   assert.equal(document.querySelectorAll('details').length, 0, 'import rows have no folded file lists');
   button('素材').click();
   assert.match(document.querySelector('.meeting-highlights').textContent, /测试会议重点/);
+  const meetingCards = [...document.querySelectorAll('.meeting-card')];
+  assert(meetingCards.length > 1, 'several materials are listed as meeting cards');
+  assert.equal(meetingCards.filter(card => card.getAttribute('aria-pressed') === 'true').length, 1);
+  assert.equal(document.querySelector('.meeting-card[aria-pressed="true"]').dataset.key, document.getElementById('meeting-material').dataset.key);
   assert.equal(document.querySelector('.workbench-toolbar').hidden, true);
   assert(document.querySelector('.selection-detail').contains(document.getElementById('meeting-search')));
-  const selectedMeeting = document.getElementById('meeting-material').value;
+  const selectedMeeting = document.getElementById('meeting-material').dataset.key;
   document.getElementById('meeting-search').value = '仅其他会议的词';
   document.getElementById('meeting-search').dispatchEvent(new window.Event('input'));
-  assert.equal(document.getElementById('meeting-material').value, selectedMeeting);
+  assert.equal(document.getElementById('meeting-material').dataset.key, selectedMeeting);
   assert.match(document.querySelector('.selection-detail').textContent, /没有匹配的原话/);
   document.getElementById('meeting-search').value = '';
   document.getElementById('meeting-search').dispatchEvent(new window.Event('input'));

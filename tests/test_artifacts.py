@@ -212,8 +212,8 @@ class ArtifactTests(unittest.TestCase):
         self.assertIn('const hay=[t.id,t.label,t.description,', text)
         self.assertIn('`${t.label||t.id}，${t.description}`', text)
         self.assertEqual(payload['tables'][0]['columns'][0]['label'], '主题')
-        self.assertIn('c=>[c.name,c.label,c.type]', text)
-        self.assertIn("if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name))", text)
+        self.assertIn('c=>[c.name,c.label,c.description,c.type]', text)
+        self.assertIn("if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name));if(c.description)n.append(make('span','colNote',c.description))", text)
         self.assertFalse(any('Chinese labels not applied' in item for item in record['validation_results']))
 
     def test_schema_canvas_reports_template_without_label_anchors(self):

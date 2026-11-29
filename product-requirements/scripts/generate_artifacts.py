@@ -252,14 +252,14 @@ def schema_canvas(project, root):
     # Show Chinese names for entities and fields; English identities stay as keys and appear beside them.
     label_patches = [("make('b','',t.id)", "make('b','',t.label||t.id)"), ("make('h2','',t.id)", "make('h2','',t.label||t.id)"),
                      ('const hay=[t.id,t.description,', 'const hay=[t.id,t.label,t.description,'), ('`${t.id}，${t.description}`', '`${t.label||t.id}，${t.description}`'),
-                     ('c=>[c.name,c.type]', 'c=>[c.name,c.label,c.type]'),
-                     ("n.append(make('code','',c.name))", "if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name))")]
+                     ('c=>[c.name,c.type]', 'c=>[c.name,c.label,c.description,c.type]'),
+                     ("n.append(make('code','',c.name))", "if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name));if(c.description)n.append(make('span','colNote',c.description))")]
     missing = [old for old, _ in label_patches if old not in template]
     for old, new in label_patches:
         template = template.replace(old, new)
     embedded_style = """
 :root{--bg:#f3f5f8;--paper:#fdfefe;--ink:#202d40;--muted:#5f6e83;--line:#dfe5ed;--blue:#2863d6;--blueSoft:#edf3ff}
-.tableNode b{font-size:14px}.tableNode span{font-size:12px}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}.colLabel{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.tableNode b{font-size:14px}.tableNode span{font-size:12px}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}.colLabel{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}.colNote{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px;white-space:normal}.columns th,.columns td:not(:first-child),.columns .key{white-space:nowrap}
 html[data-embedded] .top,html[data-embedded] footer{display:none}html[data-embedded] .shell{padding:16px}html[data-embedded] .toolbar{margin-top:0}
 """
     embedded_style += f'html[data-embedded] .canvasWrap{{min-height:0;height:{min(height, 520)}px}}html[data-embedded] .panel{{position:static;max-height:none}}'

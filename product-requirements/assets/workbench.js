@@ -865,20 +865,38 @@
     const meeting = selected.meetings[0];
     const details = element('div', null, 'selection-detail meeting-workspace');
     const card = element('section', null, 'meeting-reader');
-    const toolbar = element('div', null, 'meeting-filebar');
-    const selector = element('select'); selector.id = 'meeting-material'; selector.setAttribute('aria-label', '选择会议素材');
-    for (const entry of entries) {
-      const option = element('option', entry.title); option.value = entry.key; selector.append(option);
+    const highlightCount = entry => (entry.meetings[0]?.highlights || []).filter(item => item.text).length;
+    // Several meetings: one card each, newest first, so dates and sizes are visible without opening a menu.
+    if (entries.length > 1) {
+      const order = [...entries].sort((a, b) => Number(Boolean(a.context)) - Number(Boolean(b.context)) || String(b.meetings[0]?.date || '').localeCompare(String(a.meetings[0]?.date || '')));
+      const list = element('div', null, 'meeting-list'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', '选择会议素材');
+      for (const entry of order) {
+        const item = element('button', null, 'meeting-card' + (entry.context ? ' meeting-card-context' : '')); item.type = 'button';
+        item.dataset.key = entry.key; item.setAttribute('aria-pressed', String(entry.key === selected.key));
+        const when = [entry.meetings[0]?.date, entry.meetings[0]?.duration_label].filter(Boolean).join(' · ');
+        const size = entry.context ? entry.meta : [entry.sources.length + ' 段原话', highlightCount(entry) ? highlightCount(entry) + ' 条重点' : ''].filter(Boolean).join(' · ');
+        item.append(element('strong', entry.title), ...(when ? [element('span', when)] : []), element('span', size));
+        item.addEventListener('click', () => {
+          selectedMaterial = entry.key; selectedSource = null; materialPage = 0; materialReader = 'highlights'; materialQuery = '';
+          render(); content.querySelector(`.meeting-card[data-key="${CSS.escape(entry.key)}"]`)?.focus();
+        });
+        list.append(item);
+      }
+      content.append(list);
+      // On narrow screens the cards scroll sideways; keep the open meeting in view.
+      (window.requestAnimationFrame || setTimeout)(() => { const current = list.querySelector('[aria-pressed="true"]'); if (current && list.scrollWidth > list.clientWidth) list.scrollLeft = current.offsetLeft - list.offsetLeft; });
     }
-    selector.value = selected.key;
-    selector.addEventListener('change', () => {
-      selectedMaterial = selector.value; selectedSource = null; materialPage = 0; materialReader = 'highlights'; materialQuery = '';
-      render(); document.getElementById('meeting-material').focus();
-    });
-    const metadata = [meeting?.date, meeting?.duration_label, selected.meta].filter(Boolean);
-    // A single meeting needs no picker; show its name as plain text.
-    const picker = entries.length > 1 ? selector : element('strong', selected.title, 'meeting-name');
-    toolbar.append(picker, iconLabel(element('span', metadata.join(' · '), 'material-metadata'), 'clock'));
+    const toolbar = element('div', null, 'meeting-filebar');
+    toolbar.id = 'meeting-material'; toolbar.tabIndex = -1; toolbar.dataset.key = selected.key;
+    const heading = element('div', null, 'meeting-heading');
+    heading.append(element('h2', selected.title, 'meeting-name'));
+    const facts = element('div', null, 'meeting-facts');
+    const kind = selected.context ? '' : ({transcript: '逐字稿', recording: '音视频', context: '前情资料'}[selected.material?.kind] || '会议原话');
+    for (const [text, name] of [[meeting?.date, 'clock'], [meeting?.duration_label && '时长 ' + meeting.duration_label, 'history'], [selected.context ? selected.meta : kind + ' · ' + selected.sources.length + ' 段原话', 'documents'], [highlightCount(selected) ? highlightCount(selected) + ' 条重点' : '', 'quote']]) {
+      if (text) facts.append(iconLabel(element('span', text), name));
+    }
+    heading.append(facts);
+    toolbar.append(heading);
     const attached = data.attachments.find(item => item.material_id === selected.material?.material_id);
     const actions = element('div', null, 'document-actions');
     if (attached) {
@@ -890,7 +908,7 @@
       try {
         const url = new URL(meeting.url);
         if (url.protocol === 'https:' && (url.hostname === 'feishu.cn' || url.hostname.endsWith('.feishu.cn') || url.hostname.endsWith('.larksuite.com'))) {
-          const link = element('a', '打开飞书妙记', 'button small');
+          const link = iconLabel(element('a', '打开飞书妙记', 'button small'), 'external');
           link.href = url.href; link.target = '_blank'; link.rel = 'noopener'; actions.append(link);
         }
       } catch { /* Keep the original URL in project data. */ }
@@ -2085,7 +2103,10 @@
       const scroll = element('div', null, 'data-table-scroll');
       const table = element('table', null, 'data-table');
       const head = table.createTHead().insertRow();
-      for (const label of ['字段', '类型', '说明']) { const cell = element('th', label); cell.scope = 'col'; head.append(cell); }
+      // The 说明 column appears only when some field explains itself; a column of dashes says nothing.
+      const note = field => field.description || field.note || '';
+      const explained = entity.fields.some(note);
+      for (const label of explained ? ['字段', '类型', '说明'] : ['字段', '类型']) { const cell = element('th', label); cell.scope = 'col'; head.append(cell); }
       const body = table.createTBody();
       for (const field of entity.fields) {
         const row = body.insertRow();
@@ -2093,8 +2114,7 @@
         if (field.label) nameCell.append(element('span', field.label, 'field-label'));
         nameCell.append(element('code', field.name || field.field_id || ''));
         row.insertCell().textContent = typeLabel(field.type);
-        const {name, field_id, type, label, ...rest} = field;
-        row.insertCell().textContent = field.description || field.note || (Object.keys(rest).length ? Object.entries(rest).map(([k, value]) => k + '：' + display(value)).join('；') : '—');
+        if (explained) row.insertCell().textContent = note(field) || '待补充';
       }
       scroll.append(table); detail.append(scroll);
     } else detail.append(empty('实体字段待确认'));
