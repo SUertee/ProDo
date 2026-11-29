@@ -88,6 +88,7 @@ metadata:
 - `prototype_design.pages`：至少一页；每页有 `page_id`（小写字母、数字、连字符）、`name`、`purpose`、`requirement_ids`、`nfr_ids`、`states`、`markup`。项目有 `modules` 时，每页的 `module_id` 必填且属于该模块，页内需求必须属于该模块（或不属于任何模块）。
 - 覆盖闭环：每条已确认且未取消的 FR，要么在某页的 `requirement_ids` 里，要么在 `excluded_requirements` 里（`requirement_id` + `reason`）；每条已确认的 NFR，要么在某页/全局 `nfr_ids` 里并标 `prototype_treatment.kind` 为 `shown`，要么标 `not_applicable`；两种都要在 `prototype_treatment.note` 写一句说明（怎么体现或为什么不适用）。
 - 标注闭环：页内实现某条 FR 的元素写 `data-req="REQ-001"`，体现 NFR 的元素写 `data-nfr="NFR-001"`，声明的状态都要有对应 `data-state` 元素（`empty` / `loading` / `error` / `denied` / `success`）。未声明的编号不得出现在元素上。
+- 页面规则（见 references/prototype.md「页面规则」）：起始页排第一、同模块页面相邻、详情页 `nav: false`、设置页最后；每页写 `pattern` 套固定骨架；页头只放标题和操作，不写长说明；生成后在 1280／820／390 宽度检查无横向滚动。
 - `prototype_design.py` 的检查是全有或全无：任一 `require()` 不通过即退出、整个原型不生成。修好报错指出的字段后重新运行，不要猜一个近似值蒙混过关。
 
 ### P1 可选（缺了标待补充，不阻塞）

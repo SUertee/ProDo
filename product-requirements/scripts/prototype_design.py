@@ -343,6 +343,47 @@ class MarkupScan(HTMLParser):
 FEEDBACK_FORM = re.compile(r'https://[a-z0-9-]+\.(?:feishu\.cn|larksuite\.com)/share/base/(?:form/)?shr[A-Za-z0-9]{10,40}')
 
 
+PATTERNS = {'overview', 'list', 'form', 'detail', 'compare', 'checklist', 'settings', 'content'}
+PAGE_HEAD = re.compile(r'<header[^>]*class="[^"]*\bui-page-head\b[^"]*"[^>]*>(.*?)</header>', re.S)
+HEAD_NOTE_LIMIT = 40
+
+
+def page_order_problems(pages, start_page_id, modules):
+    """Navigation reads in the order people work: the start page first, a module's pages side by side,
+    pages reached from a list (nav false) right after it, settings last."""
+    problems = []
+    shown = [page for page in pages if page.get('nav', True)]
+    if shown and shown[0]['page_id'] != start_page_id:
+        problems.append(f'put the start page {start_page_id} first in pages (navigation follows the pages order)')
+    if modules:
+        seen, previous = set(), None
+        for page in shown[1:]:
+            module = page.get('module_id')
+            if module and module != previous and module in seen:
+                problems.append(f'{page["page_id"]} splits module {module}; keep a module\'s pages next to each other')
+            if module:
+                seen.add(module)
+            previous = module or previous
+    patterns = [page.get('pattern') for page in shown]
+    if 'settings' in patterns and any(item != 'settings' for item in patterns[patterns.index('settings'):]):
+        problems.append('settings pages go last in the navigation')
+    for page in pages:
+        if page.get('pattern') == 'detail' and page.get('nav', True):
+            problems.append(f'{page["page_id"]} is a detail page; set nav false and open it from its list')
+    return problems
+
+
+def head_notes(markup):
+    """Long explanations in the page head: the head holds the title, a short subtitle at most and page actions."""
+    notes = []
+    for head in PAGE_HEAD.findall(markup):
+        for paragraph in re.findall(r'<p[^>]*>(.*?)</p>', head, re.S):
+            words = re.sub(r'<[^>]+>', '', paragraph).strip()
+            if len(words) > HEAD_NOTE_LIMIT:
+                notes.append(words[:24] + '…')
+    return notes
+
+
 def check_design(project):
     """Return (design, report). Raises ValueError when the design cannot be generated."""
     design = project.get('prototype_design')
@@ -381,6 +422,7 @@ def check_design(project):
     for page in pages:
         require(isinstance(page, dict) and isinstance(page.get('page_id'), str) and IDENTITY.match(page['page_id']), 'page_id must be lowercase letters, digits or hyphens')
         require(page['page_id'] not in page_ids, 'Duplicate page_id ' + page['page_id'])
+        require(page.get('pattern') is None or page['pattern'] in PATTERNS, page['page_id'] + ' pattern must be one of ' + ', '.join(sorted(PATTERNS)))
         page_ids.append(page['page_id'])
     require(design.get('start_page_id', page_ids[0]) in page_ids, 'start_page_id must be one of the pages')
 
@@ -391,6 +433,9 @@ def check_design(project):
     for module_id, module in modules.items():
         for req in module.get('requirement_ids', []):
             owners.setdefault(req, set()).add(module_id)
+
+    order = page_order_problems(pages, design.get('start_page_id', page_ids[0]), modules)
+    require(not order, 'Page order: ' + '; '.join(order))
 
     total = 0
     covered_reqs, shown_nfrs, page_reports = set(), set(global_nfrs), []
@@ -431,6 +476,11 @@ def check_design(project):
                 key + ' css must be plain rules without url(), @import or closing tags')
         require(not loose_styles(css), key + ' css hard-codes ' + ', '.join(loose_styles(css)[:6]) + '; ' + STYLE_HINT)
         require(not rigid_layout(css), key + ' css fixes ' + str(rigid_layout(css)) + ' without an @media rule for narrow screens; use ui-grid or add @media (max-width: 599px)')
+        if archetype in {'workspace', 'dashboard'}:
+            require(PAGE_HEAD.search(markup) and 'ui-title' in markup, key + ' needs a <header class="ui-page-head"> with the ui-title heading and the page actions')
+        long_notes = head_notes(markup)
+        if long_notes:
+            require(False, f'{key} page head explains in sentences ({long_notes[0]}); keep the title, at most a short subtitle and the actions, and show state with components')
         total += len(markup) + len(script) + len(css)
 
         scan = MarkupScan()

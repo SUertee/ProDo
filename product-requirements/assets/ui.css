@@ -206,6 +206,20 @@ form.ui-stack { max-width: 640px; gap: 20px; }
   .ui-nav .ui-nav-links { display: none; }
   .ui-nav[data-open="true"] .ui-nav-links { display: block; }
 }
+/* Phones: the shared components rearrange themselves, so pages need no media queries of their own.
+   List rows wrap (status and actions drop under the text), switches and page actions span the width. */
+@media (max-width: 599px) {
+  .ui-page-head > :not(:first-child) { width: 100%; }
+  .ui-page-head > .ui-button, .ui-page-head .ui-actions .ui-button { flex: 1 1 auto; }
+  .ui-list > li { flex-wrap: wrap; }
+  .ui-list > li > .ui-row-main { flex: 1 1 60%; }
+  .ui-segmented { display: flex; flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .ui-segmented button { flex: 1 0 auto; white-space: nowrap; }
+  .ui-steps li { flex: none; }
+  .ui-steps li:not(:last-child)::after { flex: none; width: 24px; }
+  .ui-card-head { flex-wrap: wrap; }
+  .ui-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
