@@ -197,7 +197,7 @@ class ArtifactTests(unittest.TestCase):
             '<!doctype html><head><title>FinDesk</title><style></style></head>'
             '<body><script type="application/json" id="schemaData">{}</script>'
             '<script>const pos={};const byId={};const a=make(\'b\',\'\',t.id),b=make(\'h2\',\'\',t.id);const hay=[t.id,t.description,'
-            'label=`${t.id}，${t.description}`;c=>[c.name,c.type];n.append(make(\'code\',\'\',c.name));const s="statement_import_records";</script></body>',
+            'label=`${t.id}，${t.description}`;c=>[c.name,c.type];n.append(make(\'code\',\'\',c.name));meta=make(\'span\',\'\',`${t.columns.length} 字段`);make(\'h2\',\'\',t.id),make(\'p\',\'\',t.description);const s="statement_import_records";</script></body>',
             encoding='utf-8',
         )
         project = copy.deepcopy(self.project)
@@ -211,13 +211,14 @@ class ArtifactTests(unittest.TestCase):
         payload = json.loads(re.search(r'id="schemaData">(.*?)</script>', text, re.S)[1])
         self.assertEqual(payload['tables'][0]['id'], 'E1')
         self.assertEqual(payload['tables'][0]['label'], '用户账号')
-        self.assertIn("make('b','',t.label||t.id)", text)
-        self.assertIn("make('h2','',t.label||t.id)", text)
+        self.assertIn("make('b','',t.id)", text)
+        self.assertIn("make('h2','',t.id),...(t.label?[make('p','tableLabel',t.label)]:[])", text)
+        self.assertIn("`${t.label?t.label+' · ':''}${t.columns.length} 字段`", text)
         self.assertIn('const hay=[t.id,t.label,t.description,', text)
-        self.assertIn('`${t.label||t.id}，${t.description}`', text)
+        self.assertIn('`${t.id} ${t.label||""}，${t.description}`', text)
         self.assertEqual(payload['tables'][0]['columns'][0]['label'], '主题')
         self.assertIn('c=>[c.name,c.label,c.description,c.type]', text)
-        self.assertIn("if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name));if(c.description)n.append(make('span','colNote',c.description))", text)
+        self.assertIn("n.append(make('code','',c.name));if(c.label)n.append(make('span','colLabel',c.label));if(c.description)n.append(make('span','colNote',c.description))", text)
         self.assertFalse(any('Chinese labels not applied' in item for item in record['validation_results']))
 
     def test_schema_canvas_reports_template_without_label_anchors(self):

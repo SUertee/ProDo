@@ -172,7 +172,7 @@ class DocumentBundleTests(unittest.TestCase):
         self.save()
         project, sources = self.read()
         build.publish(project, sources, self.root / 'model')
-        self.assertIn('- **工单**：工单编号（ticket_id）、status', (self.root / 'model/agent-prompt.md').read_text())
+        self.assertIn('- **ticket（工单）**：ticket_id（工单编号）、status', (self.root / 'model/agent-prompt.md').read_text())
 
     def test_workbench_embeds_literal_data_and_no_invented_outputs(self):
         self.source['text'] = '</script><script>alert(1)</script>'

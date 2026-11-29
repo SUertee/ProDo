@@ -1285,15 +1285,16 @@
   }
   // One drawing style for every built-in diagram (architecture, modules, flows, data model): boxes in columns joined by curved arrows.
   // columns: [{id, name}] left to right; framed columns get a labelled band. nodes: [{id, column, title, caption}]. links: [{from, to, label}].
-  function boxDiagram({label, columns, nodes, links = [], framed = false, onSelect = null}) {
+  // groups: [{name, ids}] draws a labelled frame around those boxes (business domains in the data model).
+  function boxDiagram({label, columns, nodes, links = [], framed = false, groups = [], mono = false, onSelect = null}) {
     const used = columns.filter(column => nodes.some(node => node.column === column.id));
     const wide = used.length > 4;
     // Gaps grow with the longest link label so labels sit between boxes instead of over them.
     const longest = Math.max(0, ...links.map(link => String(link.label || '').length));
     const nodeWidth = wide ? 160 : 230, band = nodeWidth + 50, step = band + Math.max(20, longest * 12 - 30);
-    const top = framed ? 65 : 28;
+    const top = framed || groups.length ? 65 : 28;
     const rows = Math.max(1, ...used.map(column => nodes.filter(node => node.column === column.id).length));
-    const height = Math.max(framed ? 280 : 150, top + (rows - 1) * 100 + 62 + (framed ? 40 : 28));
+    const height = Math.max(framed ? 280 : 150, top + (rows - 1) * 100 + 62 + (framed || groups.length ? 40 : 28));
     const width = Math.max(420, used.length * step + 30);
     const svg = svgNode('svg', {viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': label});
     // Never drawn larger than life: a two-box model stays two boxes wide instead of filling the page.
@@ -1310,6 +1311,13 @@
       }
       nodes.filter(node => node.column === column.id).forEach((node, row) => positions.set(node.id, {x: x + 25, y: top + row * 100}));
     });
+    groups.forEach(group => {
+      const boxes = group.ids.map(id => positions.get(id)).filter(Boolean); if (!boxes.length) return;
+      const x = Math.min(...boxes.map(box => box.x)) - 25, right = Math.max(...boxes.map(box => box.x)) + nodeWidth + 25;
+      const bottom = Math.max(...boxes.map(box => box.y)) + 62 + 28;
+      svg.append(svgNode('rect', {x, y: 12, width: right - x, height: bottom - 12, rx: 12, class: 'usecase-boundary'}));
+      svg.append(svgNode('text', {x: x + 18, y: 40, class: 'diagram-label'}, group.name));
+    });
     const labels = [];
     links.forEach(link => {
       const a = positions.get(link.from), b = positions.get(link.to); if (!a || !b || link.from === link.to) return;
@@ -1319,7 +1327,7 @@
       svg.append(svgNode('path', {d: same ? `M${x1},${y1} L${x2},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, class: 'architecture-link', 'marker-end': `url(#${markerId})`}));
       if (link.label) labels.push(svgNode('text', {x: (x1 + x2) / 2 + (same ? 8 : 0), y: (y1 + y2) / 2 - 6, 'text-anchor': same ? 'start' : 'middle', class: 'diagram-caption diagram-link-label'}, link.label));
     });
-    const groups = new Map();
+    const nodeGroups = new Map();
     nodes.forEach(node => {
       const pos = positions.get(node.id); if (!pos) return;
       const group = svgNode('g', {class: 'diagram-node'});
@@ -1329,13 +1337,13 @@
         group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(node.id); } });
       }
       group.append(svgNode('rect', {...pos, width: nodeWidth, height: 62, rx: 9, class: 'architecture-component'}));
-      group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + (node.caption ? 27 : 36), 'text-anchor': 'middle', class: 'diagram-label'}, node.title));
+      group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + (node.caption ? 27 : 36), 'text-anchor': 'middle', class: 'diagram-label' + (mono ? ' diagram-mono' : '')}, node.title));
       if (node.caption) group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + 47, 'text-anchor': 'middle', class: 'diagram-caption'}, node.caption));
-      svg.append(group); groups.set(node.id, group);
+      svg.append(group); nodeGroups.set(node.id, group);
     });
     svg.append(...labels);
     const wrapper = element('div', null, 'content-diagram'); wrapper.append(svg);
-    return {node: wrapper, select(id) { groups.forEach((group, key) => group.setAttribute('aria-pressed', String(key === id))); }};
+    return {node: wrapper, select(id) { nodeGroups.forEach((group, key) => group.setAttribute('aria-pressed', String(key === id))); }};
   }
   // Columns for nodes joined by directed links: each node sits one column right of everything that points to it.
   function rankColumns(ids, links) {
@@ -2170,8 +2178,10 @@
   // Fields of one business entity, shared by the Schema Canvas view and the plain fallback.
   function entityDetail(entity, links, entitiesById) {
     const key = entity.entity_id || entity.name;
-    const detail = panel((entity.name || key) + ' 的字段', 'documents');
+    const detail = panel(key, 'database');
     detail.classList.add('entity-detail'); detail.dataset.entityId = key;
+    detail.querySelector('h2')?.classList.add('entity-table-name');
+    if (entity.name && entity.name !== key) detail.append(element('p', entity.name, 'entity-label'));
     if (entity.description) detail.append(element('p', entity.description, 'material-metadata'));
     if (Array.isArray(entity.fields) && entity.fields.length) {
       const scroll = element('div', null, 'data-table-scroll');
@@ -2185,8 +2195,8 @@
       for (const field of entity.fields) {
         const row = body.insertRow();
         const nameCell = row.insertCell();
+        nameCell.append(element('code', field.name || field.field_id || '', 'field-name'));
         if (field.label) nameCell.append(element('span', field.label, 'field-label'));
-        nameCell.append(element('code', field.name || field.field_id || ''));
         row.insertCell().textContent = typeLabel(field.type);
         if (explained) row.insertCell().textContent = note(field) || '待补充';
       }
@@ -2260,8 +2270,11 @@
     const keys = new Set(shown.map(identity));
     const edges = links.filter(link => keys.has(link.from) && keys.has(link.to)).map(link => ({from: link.from, to: link.to, label: link.cardinality}));
     const {rank, columns} = rankColumns(shown.map(identity), edges);
-    const diagram = boxDiagram({label: '数据模型：业务实体与关系', columns, links: edges,
-      nodes: shown.map(entity => ({id: identity(entity), column: rank.get(identity(entity)), title: entity.name || identity(entity), caption: (entity.fields?.length || 0) + ' 个字段'})),
+    const domains = new Map();
+    shown.forEach(entity => { const key = entity.domain || 'business'; if (!domains.has(key)) domains.set(key, {name: entity.domain_label || (key === 'business' ? '业务数据' : key), ids: []}); domains.get(key).ids.push(identity(entity)); });
+    const diagram = boxDiagram({label: '数据模型：业务实体与关系', columns, links: edges, mono: true,
+      groups: [...domains.values()].map(group => ({name: group.name + ' · ' + group.ids.length + ' 张表', ids: group.ids})),
+      nodes: shown.map(entity => ({id: identity(entity), column: rank.get(identity(entity)), title: identity(entity), caption: [entity.name !== identity(entity) && entity.name, (entity.fields?.length || 0) + ' 个字段'].filter(Boolean).join(' · ')})),
       onSelect: key => { selectedEntity = key; render(); content.querySelector('.entity-map .diagram-node[aria-pressed="true"]')?.focus(); }});
     diagram.select(identity(current));
     map.append(diagram.node);

@@ -73,7 +73,7 @@ meetings 可补充 date、duration_label、url 和 highlights。highlights 为�
 
 ## 业务数据模型
 
-business_model.entities 每项用 entity_id 作英文标识（如 `meeting`），name 写给人看的中文名（如「会议」），可选 description 说明用途。fields 每项用 name 作英文字段名（如 `meeting_id`，供开发对接数据库），label 写中文名（如「会议编号」），description 用一句话写清存什么、取值或来源（如「评审状态：草稿、已确认、需修改，由负责人在工作台修改」），type、nullable、primary_key 等描述约束。relations 的 from、to 引用 entity_id。数据模型页、工作台字段表和开发交接说明都显示中文名，英文标识保留在旁边，字段说明显示在中文名下方；中文名缺失时退回英文。
+business_model.entities 每项用 entity_id 写英文表名（与数据库一致，如 `meeting`），name 写中文名（如「会议」），可选 description 说明用途。fields 每项用 name 作英文字段名（如 `meeting_id`，供开发对接数据库），label 写中文名（如「会议编号」），description 用一句话写清存什么、取值或来源（如「评审状态：草稿、已确认、需修改，由负责人在工作台修改」），type、nullable、primary_key 等描述约束。relations 的 from、to 引用 entity_id。数据模型页、工作台字段表和开发交接说明以英文表名、字段名为主，中文名和说明显示在下方；内置数据模型图按 domain 分组框起。
 
 ## 技术架构
 

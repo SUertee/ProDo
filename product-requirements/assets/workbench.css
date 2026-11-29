@@ -120,8 +120,11 @@ p:last-child { margin-bottom: 0; }
 .data-table th, .data-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--ui-border); vertical-align: top; }
 .data-table td { max-width: 420px; overflow-wrap: anywhere; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
-.data-table .field-label { display: block; margin-bottom: 2px; }
-.data-table .field-label + code { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.data-table .field-name { color: var(--ui-ink); }
+.data-table .field-label { display: block; margin-top: 4px; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.entity-detail .entity-table-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.entity-detail .entity-label { margin: 0 0 4px; color: var(--ui-ink); font-weight: 600; }
+.diagram-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 [role="tabpanel"] { display: grid; gap: 20px; min-width: 0; }
 .workbench-empty { padding: 48px 24px; text-align: center; color: var(--ui-muted); border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius); background: var(--ui-surface-subtle); }
 .workbench-preview { width: 100%; max-width: 100%; min-height: 70vh; margin-top: 20px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface); }
