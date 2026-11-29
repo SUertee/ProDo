@@ -12,8 +12,11 @@ TIMING = re.compile(
     r'^(?P<start>(?:\d{2}:)?\d{2}:\d{2}[.,]\d{3})\s+-->\s+'
     r'(?P<end>(?:\d{2}:)?\d{2}:\d{2}[.,]\d{3})(?:\s+.*)?$'
 )
-# Feishu Minutes and most meeting tools prefix each line with "名字: " or "Speaker 1: ".
+# Feishu Minutes and most meeting tools prefix each line with "名字: " or "Speaker 1: ",
+# or export text blocks headed by "名字 HH:MM:SS.mmm" followed by the spoken lines.
 SPEAKER = re.compile(r'^(?P<name>[^\s:：，。,.!?！？()（）\[\]【】/\\\d][^\n:：，。,.!?！？()（）\[\]【】/\\]{0,19}?)\s*[:：]\s*')
+TIMED_SPEAKER = re.compile(r'^(?P<name>[^\n:：]+?)\s+(?P<ts>(?:\d{2}:)?\d{2}:\d{2}(?:[.,]\d{1,3})?)\s*$')
+MEETING_HEADER = re.compile(r'^(?:\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:\s+\w+)?\|.*|Keywords\s*[:：]\s*)$', re.I)
 SPEAKER_SHARE = 0.6
 
 
@@ -26,12 +29,27 @@ def seconds(value):
 
 
 def segments(text, subtitles):
-    blocks = re.split(r'\n\s*\n', text.strip())
+    blocks = [block.strip() for block in re.split(r'\n\s*\n', text.strip()) if block.strip()]
+    if not subtitles:
+        turn_matches = []
+        for block in blocks:
+            lines = block.splitlines()
+            head = TIMED_SPEAKER.fullmatch(lines[0].strip()) if len(lines) >= 2 else None
+            turn_matches.append((head, '\n'.join(lines[1:]).strip() if head else block))
+        timed_count = sum(1 for head, body in turn_matches if head and body)
+        non_header = sum(1 for block in blocks if not MEETING_HEADER.match(block.splitlines()[0].strip()))
+        if non_header and timed_count / non_header >= SPEAKER_SHARE:
+            for index, (block, (head, body)) in enumerate(zip(blocks, turn_matches), 1):
+                if head and body:
+                    yield body, {'start_seconds': seconds(head['ts']), 'paragraph': index}, head['name'].strip()
+                elif not MEETING_HEADER.match(block.splitlines()[0].strip()):
+                    yield block, {'paragraph': index}, None
+            return
+        for index, block in enumerate(blocks, 1):
+            yield block, {'paragraph': index}, None
+        return
     for index, block in enumerate(blocks, 1):
         lines = block.splitlines()
-        if not subtitles:
-            yield block.strip(), {'paragraph': index}
-            continue
         if lines[0].startswith(('WEBVTT', 'NOTE', 'STYLE', 'REGION')):
             continue
         timing_index = next((i for i, line in enumerate(lines) if TIMING.fullmatch(line.strip())), None)
@@ -43,7 +61,7 @@ def segments(text, subtitles):
             raise ValueError(f'Subtitle block {index} ends before it starts')
         body = '\n'.join(lines[timing_index + 1:]).strip()
         if body:
-            yield body, {'start_seconds': start, 'end_seconds': end, 'cue': index}
+            yield body, {'start_seconds': start, 'end_seconds': end, 'cue': index}, None
 
 
 def speakers(bodies):
@@ -77,9 +95,10 @@ def main():
         text = raw.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
         material_id = hashlib.sha256(raw).hexdigest()
         rows = []
-        parsed = [(body, locator) for body, locator in segments(text, extension in {'.srt', '.vtt'}) if body]
-        labels = speakers([body for body, _ in parsed])
-        for index, ((body, locator), speaker) in enumerate(zip(parsed, labels), 1):
+        parsed = [(body, locator, preset_speaker) for body, locator, preset_speaker in segments(text, extension in {'.srt', '.vtt'}) if body]
+        labels = speakers([body for body, _, _ in parsed])
+        for index, ((body, locator, preset_speaker), inferred_speaker) in enumerate(zip(parsed, labels), 1):
+            speaker = preset_speaker if preset_speaker is not None else inferred_speaker
             identity = f'{args.project_id}\0{material_id}\0{index}'
             rows.append({
                 'source_id': 'SRC-' + hashlib.sha256(identity.encode()).hexdigest()[:24],

@@ -20,6 +20,7 @@
   let selectedMaterial = null;
   let selectedModule = null;
   let moduleView = 'list';
+  let selectedWorkflowIndex = 0;
   let selectedRequirement = null;
   let requirementFocus = null;
   let editorField = null;
@@ -193,10 +194,10 @@
   }
   function openRequirement(req, focus = null, field = null) {
     editorField = field;
-    selectedRequirement = req.requirement_id;
+    selectedRequirement = req.requirement_id || req.nfr_id;
     requirementFocus = focus;
     moduleView = 'list';
-    requirementTab = focus === 'edit' && serverState ? 'edit' : 'detail';
+    requirementTab = focus === 'edit' && serverState && req.requirement_id ? 'edit' : 'detail';
     if (focus === 'edit') focus = null;
     moduleDetailTab = 'requirements';
     selectedModule = null;
@@ -316,7 +317,7 @@
     const findings = new Map();
     for (const item of data.review.questions || []) {
       if (item.reason === '核对依据、范围与确认状态' || asked.has(item.reason)) continue;
-      const owner = requirements.find(req => req.requirement_id === item.target);
+      const owner = requirements.find(req => req.requirement_id === item.target) || (project.nfrs || []).find(nfr => nfr.nfr_id === item.target);
       if (!findings.has(item.reason)) findings.set(item.reason, Object.assign([], {field: item.field}));
       if (owner) findings.get(item.reason).push(owner);
     }
@@ -637,7 +638,7 @@
     const findings = ruleFindings();
     const rows = [
       ...open.map(item => ({text: item.text, origin: 'AI 读会议时提出 · 需求「' + item.req.title + '」', go: () => openRequirement(item.req, 'questions')})),
-      ...[...findings].map(([reason, owners]) => ({text: reason, origin: '规则检查发现 · ' + (owners.length > 1 ? owners.length + ' 条需求' : owners.length ? '需求「' + owners[0].title + '」' : '评审记录'), go: () => owners.length ? openRequirement(owners[0], 'edit', owners.field) : (reviewTab = 'records', navigate('review'))})),
+      ...[...findings].map(([reason, owners]) => ({text: reason, origin: '规则检查发现 · ' + (owners.length > 1 ? owners.length + ' 条需求' : owners.length ? (owners[0].nfr_id ? '非功能需求「' : '需求「') + owners[0].title + '」' : '评审记录'), go: () => owners.length ? openRequirement(owners[0], owners[0].nfr_id ? null : 'edit', owners[0].nfr_id ? null : owners.field) : (reviewTab = 'records', navigate('review'))})),
     ];
     // Settled so far: questions answered here (pending) or closed in earlier versions.
     const settled = requirements.flatMap(req => openQuestions(req)).filter(item => item.answer).length + requirements.reduce((sum, req) => sum + (req.answered_questions || []).length, 0);
@@ -1190,13 +1191,15 @@
     if (!items.length || !roles.length) return empty('角色与功能关系待补充');
     // Drawn at its natural size (see .usecase-diagram) so it reads like the rest of the page instead of stretching.
     const step = 52, top = 84, rowY = index => top + index * step;
-    const height = Math.max(200, rowY(items.length - 1) + 56, roles.length * 110 + 40);
+    const actorStep = 108;
+    const height = Math.max(200, rowY(items.length - 1) + 56, roles.length * actorStep + 64);
     const svg = svgNode('svg', {viewBox: '0 0 760 ' + height, role: 'group', 'aria-label': '用例图：角色与功能'});
     svg.append(svgNode('rect', {x: 220, y: 16, width: 524, height: height - 32, rx: 12, class: 'usecase-boundary'}));
     svg.append(svgNode('text', {x: 240, y: 44, class: 'diagram-label'}, project.name || '功能范围'));
-    // Actors are spread over the span of the use cases, so a single actor sits level with the middle of the list.
+    // Actors are spread over the span of the use cases (or spaced by actorStep when roles outnumber rows) so labels never collide.
     const first = rowY(0), last = rowY(items.length - 1);
-    const rolePositions = new Map(roles.map((role, index) => [role, roles.length === 1 ? (first + last) / 2 - 36 : first - 20 + index * ((last - first) / (roles.length - 1))]));
+    const actorStart = first - 20, actorEnd = Math.max(last - 20, actorStart + (roles.length - 1) * actorStep);
+    const rolePositions = new Map(roles.map((role, index) => [role, roles.length === 1 ? (first + last) / 2 - 36 : actorStart + index * ((actorEnd - actorStart) / (roles.length - 1))]));
     items.forEach(({req}, index) => roleList(req).forEach(role => svg.append(svgNode('line', {x1: 112, y1: rolePositions.get(role) + 36, x2: 302, y2: rowY(index), class: 'usecase-link'}))));
     roles.forEach(role => {
       const y = rolePositions.get(role);
@@ -1344,14 +1347,48 @@
     const filtering = queryInput.value || statusInput.value || evidenceInput.value;
     const choices = groups.filter(group => group.items.length || !filtering);
     let selected = choices.find(group => group.key === selectedModule) || choices[0];
+    const workflowFiles = (data.artifacts || [])
+      .filter(item => /^diagrams\/workflow(?:-\d+)?\.html$/.test(item.path))
+      .sort((a, b) => {
+        const idx = path => { const m = path.match(/workflow-(\d+)\.html$/); return m ? Number(m[1]) - 1 : 0; };
+        return idx(a.path) - idx(b.path);
+      });
+    if (moduleView === 'workflow' && !workflowFiles.length) moduleView = 'list';
     const tools = element('div', null, 'module-toolbar');
     const switcher = element('div', null, 'view-switcher page-tabs'); switcher.setAttribute('role', 'group'); switcher.setAttribute('aria-label', '需求视图');
-    for (const [view, label, marker] of [['list', '需求列表', 'modules'], ['map', '业务模块', 'technical'], ['usecases', '用例图', 'actors']]) {
+    const moduleViews = [['list', '需求列表', 'modules'], ['map', '业务模块', 'technical'], ['usecases', '用例图', 'actors']];
+    if (workflowFiles.length) moduleViews.push(['workflow', '流程图', 'technical']);
+    for (const [view, label, marker] of moduleViews) {
       const button = iconLabel(element('button', label), marker); button.type = 'button'; button.setAttribute('aria-pressed', String(moduleView === view));
       button.addEventListener('click', () => { moduleView = view; render(); content.querySelector('.view-switcher [aria-pressed="true"]')?.focus(); }); switcher.append(button);
     }
     tools.append(switcher, element('span', visible.length + ' / ' + requirements.length + ' 条需求', 'module-count'));
     content.append(tools);
+    if (moduleView === 'workflow') {
+      selectedWorkflowIndex = Math.min(selectedWorkflowIndex, workflowFiles.length - 1);
+      const flows = project.business_model?.flows || [];
+      if (workflowFiles.length > 1) {
+        content.append(sectionTabs(
+          workflowFiles.map((item, idx) => [String(idx), flows[idx]?.name || '流程 ' + (idx + 1)]),
+          String(selectedWorkflowIndex),
+          '选择业务流程',
+          key => { selectedWorkflowIndex = Number(key); render(); }
+        ));
+      }
+      const artifact = workflowFiles[selectedWorkflowIndex];
+      const flow = flows[selectedWorkflowIndex];
+      const card = element('section', null, 'panel diagram-card');
+      card.setAttribute('aria-label', flow?.name ? '流程图：' + flow.name : '流程图');
+      card.append(diagramOpenIcon(artifact.path, '在新页面打开流程图'));
+      const frame = element('iframe', null, 'workbench-preview');
+      frame.style.marginTop = '0';
+      frame.title = flow?.name || '业务流程图';
+      frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+      frame.src = '../' + artifact.path.split('/').map(encodeURIComponent).join('/');
+      card.append(frame);
+      content.append(card);
+      return;
+    }
     if (!selected) { content.append(empty('暂无匹配需求，可调整搜索词或筛选条件')); return; }
     selectedModule = selected.key;
     if (moduleView === 'list') {
@@ -2462,7 +2499,13 @@
       if (entry.document) facts.push('修改 ' + entry.document);
       const made = (entry.generated || []).filter(item => item.status === 'success');
       // Outputs regenerated in this version vs. carried over unchanged from an earlier one.
-      const name = item => capabilities[item.capability] || item.capability;
+      const name = item => {
+        if (item.capability === 'workflow' && Number.isInteger(item.flow_index)) {
+          const flow = project.business_model?.flows?.[item.flow_index];
+          return '流程图' + (flow?.name ? '（' + flow.name + '）' : ' ' + (item.flow_index + 1));
+        }
+        return capabilities[item.capability] || item.capability;
+      };
       const fresh = made.filter(item => !item.reused_from);
       if (fresh.length) facts.push('新生成：' + fresh.map(name).join('、'));
       const reused = made.filter(item => item.reused_from);

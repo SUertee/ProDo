@@ -207,7 +207,7 @@ def schema_canvas(project, root):
             if field.get('nullable') is None:
                 markers.append('可空性待确认')
             columns.append({'name': name, 'type': type_label(field.get('type')), 'nullable': field.get('nullable'), 'markers': markers, 'default': field.get('default') if field.get('default') is not None else '', 'description': field.get('description', '')})
-        tables.append({'id': identity, 'domain': domain, 'description': entity.get('description') or '候选业务实体，依据当前需求模型', 'columns': columns, 'compositeUnique': entity.get('composite_unique', [])})
+        tables.append({'id': identity, 'label': entity.get('name') or identity, 'domain': domain, 'description': entity.get('description') or '候选业务实体，依据当前需求模型', 'columns': columns, 'compositeUnique': entity.get('composite_unique', [])})
     ids = {table['id']: table for table in tables}
     relations = []
     model_relations = project['business_model'].get('relations', [])
@@ -249,6 +249,7 @@ def schema_canvas(project, root):
     template = re.sub(r'<p class="lead">.*?</p>', '<p class="lead">候选业务模型 · ' + html.escape(project['artifact_version']) + '</p>', template, count=1, flags=re.S)
     template = template.replace('Schema 覆盖', '实体覆盖').replace('当前结构，不包含数据库记录或个人财务数据', '候选模型，字段与关系依据当前项目需求')
     template = template.replace('width:1500px', f'width:{width}px;margin:0 auto').replace('height:1130px', f'height:{height}px').replace('width="1500" height="1130" viewBox="0 0 1500 1130"', f'width="{width}" height="{height}" viewBox="0 0 {width} {height}"')
+    template = template.replace("make('b','',t.id)", "make('b','',t.label||t.id)").replace("make('h2','',t.id)", "make('h2','',t.label||t.id)").replace('const hay=[t.id,t.description,', 'const hay=[t.id,t.label,t.description,').replace('`${t.id}，${t.description}`', '`${t.label||t.id}，${t.description}`')
     embedded_style = """
 :root{--bg:#f3f5f8;--paper:#fdfefe;--ink:#202d40;--muted:#5f6e83;--line:#dfe5ed;--blue:#2863d6;--blueSoft:#edf3ff}
 .tableNode b{font-size:14px}.tableNode span{font-size:12px}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}

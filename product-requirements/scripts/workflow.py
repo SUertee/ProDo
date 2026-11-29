@@ -459,7 +459,9 @@ def history_entry(kind, project, request, diff, generation):
             'changes': len(diff.get('changes', [])), 'conflicts': len(diff.get('conflicts', [])),
             'decisions': [{key: item.get(key) for key in ('target', 'outcome', 'comment', 'reviewer', 'decided_at', 'created_at') if item.get(key) not in (None, '')} for item in decisions],
             'document': (request.get('document_edit') or {}).get('document'),
-            'generated': [{'capability': item['capability'], 'status': item['generation_status'], **({'reused_from': item['reused_from']} if item.get('reused_from') else {})} for item in (generation or {}).get('results', [])]}
+            'generated': [{'capability': item['capability'], 'status': item['generation_status'],
+                           **({'flow_index': item['flow_index']} if 'flow_index' in item else {}),
+                           **({'reused_from': item['reused_from']} if item.get('reused_from') else {})} for item in (generation or {}).get('results', [])]}
 
 
 def retained_generation(run):
