@@ -206,7 +206,7 @@ def schema_canvas(project, root):
             markers = [label for key, label in [('primary_key', 'PK'), ('unique', 'UQ'), ('indexed', 'INDEX')] if field.get(key) is True]
             if field.get('nullable') is None:
                 markers.append('可空性待确认')
-            columns.append({'name': name, 'type': type_label(field.get('type')), 'nullable': field.get('nullable'), 'markers': markers, 'default': field.get('default') if field.get('default') is not None else '', 'description': field.get('description', '')})
+            columns.append({'name': name, 'label': field.get('label') or '', 'type': type_label(field.get('type')), 'nullable': field.get('nullable'), 'markers': markers, 'default': field.get('default') if field.get('default') is not None else '', 'description': field.get('description', '')})
         tables.append({'id': identity, 'label': entity.get('name') or identity, 'domain': domain, 'description': entity.get('description') or '候选业务实体，依据当前需求模型', 'columns': columns, 'compositeUnique': entity.get('composite_unique', [])})
     ids = {table['id']: table for table in tables}
     relations = []
@@ -249,10 +249,17 @@ def schema_canvas(project, root):
     template = re.sub(r'<p class="lead">.*?</p>', '<p class="lead">候选业务模型 · ' + html.escape(project['artifact_version']) + '</p>', template, count=1, flags=re.S)
     template = template.replace('Schema 覆盖', '实体覆盖').replace('当前结构，不包含数据库记录或个人财务数据', '候选模型，字段与关系依据当前项目需求')
     template = template.replace('width:1500px', f'width:{width}px;margin:0 auto').replace('height:1130px', f'height:{height}px').replace('width="1500" height="1130" viewBox="0 0 1500 1130"', f'width="{width}" height="{height}" viewBox="0 0 {width} {height}"')
-    template = template.replace("make('b','',t.id)", "make('b','',t.label||t.id)").replace("make('h2','',t.id)", "make('h2','',t.label||t.id)").replace('const hay=[t.id,t.description,', 'const hay=[t.id,t.label,t.description,').replace('`${t.id}，${t.description}`', '`${t.label||t.id}，${t.description}`')
+    # Show Chinese names for entities and fields; English identities stay as keys and appear beside them.
+    label_patches = [("make('b','',t.id)", "make('b','',t.label||t.id)"), ("make('h2','',t.id)", "make('h2','',t.label||t.id)"),
+                     ('const hay=[t.id,t.description,', 'const hay=[t.id,t.label,t.description,'), ('`${t.id}，${t.description}`', '`${t.label||t.id}，${t.description}`'),
+                     ('c=>[c.name,c.type]', 'c=>[c.name,c.label,c.type]'),
+                     ("n.append(make('code','',c.name))", "if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name))")]
+    missing = [old for old, _ in label_patches if old not in template]
+    for old, new in label_patches:
+        template = template.replace(old, new)
     embedded_style = """
 :root{--bg:#f3f5f8;--paper:#fdfefe;--ink:#202d40;--muted:#5f6e83;--line:#dfe5ed;--blue:#2863d6;--blueSoft:#edf3ff}
-.tableNode b{font-size:14px}.tableNode span{font-size:12px}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}
+.tableNode b{font-size:14px}.tableNode span{font-size:12px}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}.colLabel{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
 html[data-embedded] .top,html[data-embedded] footer{display:none}html[data-embedded] .shell{padding:16px}html[data-embedded] .toolbar{margin-top:0}
 """
     embedded_style += f'html[data-embedded] .canvasWrap{{min-height:0;height:{min(height, 520)}px}}html[data-embedded] .panel{{position:static;max-height:none}}'
@@ -262,7 +269,7 @@ html[data-embedded] .top,html[data-embedded] footer{display:none}html[data-embed
     output = Path(root) / 'data-model/index.html'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template, encoding='utf-8')
-    return {'path': 'data-model/index.html', 'generator': 'Schema Canvas', 'generator_version': hashlib.sha256((package / 'assets/reference-erd.html').read_bytes()).hexdigest(), 'validation_results': ['Entity identities, fields and relation endpoints checked', 'Adapted configured Schema Canvas template', 'Browser visual review pending']}
+    return {'path': 'data-model/index.html', 'generator': 'Schema Canvas', 'generator_version': hashlib.sha256((package / 'assets/reference-erd.html').read_bytes()).hexdigest(), 'validation_results': ['Entity identities, fields and relation endpoints checked', 'Adapted configured Schema Canvas template', *(['Chinese labels not applied; template changed near: ' + '; '.join(missing)] if missing else []), 'Browser visual review pending']}
 
 
 def generate(project, sources, root, kinds):

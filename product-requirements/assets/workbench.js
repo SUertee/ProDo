@@ -2089,9 +2089,11 @@
       const body = table.createTBody();
       for (const field of entity.fields) {
         const row = body.insertRow();
-        row.insertCell().textContent = field.name || field.field_id || '';
+        const nameCell = row.insertCell();
+        if (field.label) nameCell.append(element('span', field.label, 'field-label'));
+        nameCell.append(element('code', field.name || field.field_id || ''));
         row.insertCell().textContent = typeLabel(field.type);
-        const {name, field_id, type, ...rest} = field;
+        const {name, field_id, type, label, ...rest} = field;
         row.insertCell().textContent = field.description || field.note || (Object.keys(rest).length ? Object.entries(rest).map(([k, value]) => k + '：' + display(value)).join('；') : '—');
       }
       scroll.append(table); detail.append(scroll);

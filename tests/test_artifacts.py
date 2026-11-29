@@ -193,12 +193,12 @@ class ArtifactTests(unittest.TestCase):
             '<!doctype html><head><title>FinDesk</title><style></style></head>'
             '<body><script type="application/json" id="schemaData">{}</script>'
             '<script>const pos={};const byId={};const a=make(\'b\',\'\',t.id),b=make(\'h2\',\'\',t.id);const hay=[t.id,t.description,'
-            'label=`${t.id}，${t.description}`;const s="statement_import_records";</script></body>',
+            'label=`${t.id}，${t.description}`;c=>[c.name,c.type];n.append(make(\'code\',\'\',c.name));const s="statement_import_records";</script></body>',
             encoding='utf-8',
         )
         project = copy.deepcopy(self.project)
         project['business_model'] = {
-            'entities': [{'entity_id': 'E1', 'name': '用户账号', 'description': '登录主体', 'fields': [{'name': 'subject', 'type': 'text'}]}],
+            'entities': [{'entity_id': 'E1', 'name': '用户账号', 'description': '登录主体', 'fields': [{'name': 'subject', 'label': '主题', 'type': 'text'}]}],
             'relations': [],
         }
         with patch('generate_artifacts.resolve', return_value=schema_dir):
@@ -211,3 +211,19 @@ class ArtifactTests(unittest.TestCase):
         self.assertIn("make('h2','',t.label||t.id)", text)
         self.assertIn('const hay=[t.id,t.label,t.description,', text)
         self.assertIn('`${t.label||t.id}，${t.description}`', text)
+        self.assertEqual(payload['tables'][0]['columns'][0]['label'], '主题')
+        self.assertIn('c=>[c.name,c.label,c.type]', text)
+        self.assertIn("if(c.label)n.append(make('span','colLabel',c.label));n.append(make('code','',c.name))", text)
+        self.assertFalse(any('Chinese labels not applied' in item for item in record['validation_results']))
+
+    def test_schema_canvas_reports_template_without_label_anchors(self):
+        schema_dir = self.root / 'schema-canvas-old'
+        (schema_dir / 'assets').mkdir(parents=True)
+        (schema_dir / 'assets/reference-erd.html').write_text(
+            '<!doctype html><head><title>FinDesk</title><style></style></head>'
+            '<body><script type="application/json" id="schemaData">{}</script><script>const pos={};const byId={};</script></body>', encoding='utf-8')
+        project = copy.deepcopy(self.project)
+        project['business_model'] = {'entities': [{'entity_id': 'E1', 'name': '用户账号', 'fields': [{'name': 'subject', 'label': '主题'}]}], 'relations': []}
+        with patch('generate_artifacts.resolve', return_value=schema_dir):
+            record = schema_canvas(project, self.root)
+        self.assertTrue(any('Chinese labels not applied' in item for item in record['validation_results']))

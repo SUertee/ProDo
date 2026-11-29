@@ -71,6 +71,10 @@ meetings 可补充 date、duration_label、url 和 highlights。highlights 为�
 
 可选 nfrs 记录性能、权限、设备、可靠性、审计等非功能需求，结构与需求卡一致并使用 NFR-ID。可选 prototype_design 记录项目定位、角色、页面、示例数据和页面内容。两者的字段、检查规则和生成方式见 [原型设计与生成](prototype.md)。NFR 在工作台“功能需求”列表中单独成组，和功能需求一样就地评审（确认／需要修改／暂缓），生成新版本后状态生效。
 
+## 业务数据模型
+
+business_model.entities 每项用 entity_id 作英文标识（如 `meeting`），name 写给人看的中文名（如「会议」），可选 description 说明用途。fields 每项用 name 作英文字段名（如 `meeting_id`，供开发对接数据库），label 写中文名（如「会议编号」），type、nullable、primary_key 等描述约束，可选 description 补充含义。relations 的 from、to 引用 entity_id。数据模型页、工作台字段表和 PRD 都显示中文名，英文标识保留在旁边；中文名缺失时退回英文。
+
 ## 技术架构
 
 可选 technical_architecture 独立于 modules 和 business_model.flows，在原型确认后按原型页面整理，见 [原型设计与生成](prototype.md#原型之后技术设计)。layers 为带唯一 id、name 的层次；components 为带唯一 id、name、layer 的组件，可用 runtime 说明运行环境，page_ids 写它服务的原型页面；connections 以 from、to 连接实际组件。review_status 默认 draft，requirement_ids 和 source_refs 关联已有需求和来源。层次与组件身份、连接端点及引用均经输入校验。
