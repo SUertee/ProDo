@@ -2409,33 +2409,34 @@
       content.append(card); return;
     }
     if (!serverState) { card.append(element('p', '当前为只读分享版，打包请在本机工作台中进行。', 'inline-note')); content.append(card); return; }
+    // One state, one action: before a package exists a single button confirms this version and builds it;
+    // afterwards the card is just the package with preview and download.
     const confirmed = new Set((serverState.review.decisions || []).filter(item => item.review_stage === 'release' && item.outcome === 'confirmed').map(item => item.target));
-    const allConfirmed = files.every(file => confirmed.has(file.path));
-    card.append(element('p', '1. 打开原型核对一遍，确认这一版可以给客户看；2. 生成交付包，可预览或下载 ZIP 发给客户。', 'inline-note'));
-    const steps = element('div', null, 'document-actions delivery-steps');
-    const confirm = iconLabel(element('button', allConfirmed ? '已确认可对外' : '确认可以给客户看', 'button small'), 'decided'); confirm.type = 'button';
-    confirm.disabled = allConfirmed || workflowBusy;
-    confirm.addEventListener('click', () => workflowAction(async () => {
-      for (const file of files) if (!confirmed.has(file.path)) {
-        const result = await localRequest('/api/review', {method: 'POST', body: JSON.stringify({revision: serverState.review.revision, review_stage: 'release', target: file.path, outcome: 'confirmed', comment: '', reviewer: ''})});
-        serverState.review = result.review;
-      }
-      return {message: '已确认，可以生成交付包'};
-    }));
-    const build = iconLabel(element('button', '生成交付包', 'button primary small'), 'package'); build.type = 'button';
-    build.disabled = !allConfirmed || workflowBusy;
-    build.addEventListener('click', () => workflowAction(() => localRequest('/api/release', {method: 'POST', body: JSON.stringify({files: files.map(file => file.path), revision: serverState.review.revision})})));
-    steps.append(fileLink(files[0].path, '打开原型'), confirm, build);
-    card.append(steps);
-    if (workflowMessage) card.append(element('p', workflowMessage, 'inline-note'));
-    for (const release of serverState.releases || []) {
-      const row = element('div', null, 'intake-row');
-      const info = element('div', null, 'intake-row-info'); info.append(element('strong', release.artifact_version + ' 交付包'), element('span', '只含原型，不含内部资料'));
-      const actions = element('div', null, 'intake-row-actions');
+    const releases = (serverState.releases || []).filter(item => item.artifact_version === project.artifact_version);
+    const release = releases.at(-1);
+    const row = element('div', null, 'delivery-row');
+    const info = element('div', null, 'delivery-info');
+    const actions = element('div', null, 'document-actions');
+    if (release) {
+      info.append(element('strong', project.artifact_version + ' 交付包已生成'), element('span', '只含原型，不含内部资料', 'inline-note'));
       const preview = iconLabel(element('a', '预览', 'button small'), 'external'); preview.href = '/customer/' + release.release_id + '/index.html'; preview.target = '_blank'; preview.rel = 'noopener';
-      const download = iconLabel(element('a', '下载 ZIP', 'button small'), 'download'); download.href = '/api/releases/' + release.release_id + '/package'; download.download = project.project_id + '-' + release.artifact_version + '.zip';
-      actions.append(preview, download); row.append(info, actions); card.append(row);
+      const download = iconLabel(element('a', '下载 ZIP', 'button primary small'), 'download'); download.href = '/api/releases/' + release.release_id + '/package'; download.download = project.project_id + '-' + release.artifact_version + '.zip';
+      actions.append(preview, download);
+    } else {
+      info.append(element('strong', '把 ' + project.artifact_version + ' 的原型打包给客户'), element('span', '先打开原型核对一遍，确认后生成交付包', 'inline-note'));
+      const build = iconLabel(element('button', '确认并生成交付包', 'button primary small'), 'package'); build.type = 'button';
+      build.disabled = workflowBusy;
+      build.addEventListener('click', () => workflowAction(async () => {
+        for (const file of files) if (!confirmed.has(file.path)) {
+          const result = await localRequest('/api/review', {method: 'POST', body: JSON.stringify({revision: serverState.review.revision, review_stage: 'release', target: file.path, outcome: 'confirmed', comment: '', reviewer: ''})});
+          serverState.review = result.review;
+        }
+        return localRequest('/api/release', {method: 'POST', body: JSON.stringify({files: files.map(file => file.path), revision: serverState.review.revision})});
+      }));
+      actions.append(fileLink(files[0].path, '打开原型'), build);
     }
+    row.append(info, actions); card.append(row);
+    if (workflowMessage) card.append(element('p', workflowMessage, 'inline-note'));
     content.append(card);
   }
   function customerReview() {
@@ -2602,13 +2603,16 @@
       if (entries.length) {
         const card = panel('评审意见', 'review');
         card.classList.add('review-log');
+        // One line per note: what it is about, the verdict in plain coloured text, the time on the right.
+        // Pending notes are counted once at the top instead of tagging every row.
+        const waiting = entries.filter(record => pending.has(JSON.stringify(record))).length;
+        if (waiting) card.append(element('p', waiting + ' 条待生效，生成新版本后才算数', 'review-log-note'));
         const list = element('ul', null, 'review-log-list');
         for (const record of entries) {
           const item = element('li', null, 'review-entry'); item.dataset.outcome = record.outcome;
           const {name, outcome, comment} = reviewSubject(record);
           const head = element('div', null, 'review-entry-head');
           head.append(element('strong', name), element('span', outcome, 'review-decision'));
-          if (pending.has(JSON.stringify(record))) { const tag = element('span', '待生效', 'review-pending'); tag.title = '生成新版本后生效'; head.append(tag); }
           const when = record.decided_at || record.created_at || record.created;
           if (when) head.append(element('time', shortTime(when), 'review-time'));
           item.append(head);
@@ -2635,7 +2639,7 @@
     if (target.startsWith('prototype/')) {
       const id = target.split('#')[1];
       const page = (project.prototype_design?.pages || []).find(item => item.page_id === id);
-      return {name: '原型 · ' + (page?.name || id || '整体'), outcome: record.outcome === 'needs_changes' ? '这页要改' : labels[record.outcome] || record.outcome, comment: record.comment};
+      return {name: page?.name ? '原型 · ' + page.name : '原型', outcome: record.outcome === 'needs_changes' ? '这页要改' : labels[record.outcome] || record.outcome, comment: record.comment};
     }
     const req = requirements.find(item => item.requirement_id === target);
     return {name: req?.title || nfrTitle(target) || target || '评审意见', outcome: labels[record.outcome] || record.outcome, comment: record.comment};

@@ -202,7 +202,7 @@ async function settle() {
   assert.match(document.getElementById('page-content').textContent, /合成评审：需要核对验收/);
   const logged = document.querySelector('.review-log .review-entry');
   assert.equal(logged.querySelector('strong').textContent, payload.project.requirements[0].title, 'review notes name the requirement, not its ID');
-  assert(logged.querySelector('.review-pending'), 'a saved note not yet applied is marked 待生效');
+  assert.match(document.querySelector('.review-log-note').textContent, /1 条待生效/, 'saved notes not yet applied are counted once as 待生效');
   navigate('modules');
   assert(document.querySelector('.review-pending-bar'), 'pending verdicts and edits shown on the requirement page');
   assert.match(document.querySelector('.requirement-identity .status-tag').textContent, /需修改（待生效）/, 'saved verdict shows right away as pending');
