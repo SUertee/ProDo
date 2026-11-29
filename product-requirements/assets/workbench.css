@@ -1032,6 +1032,12 @@ video { width: 100%; max-height: 520px; margin-top: 20px; background: var(--ui-n
 .readonly-note { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--ui-radius-sm); background: var(--ui-warning-soft); color: var(--ui-warning); font-size: var(--ui-text-sm); }
 .version-timeline-facts { margin: 4px 0 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .version-more { margin-top: 4px; }
+.api-empty { display: grid; justify-items: center; gap: 12px; }
+.api-empty p { margin: 0; }
+.prototype-next-step { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--ui-border); }
+.prototype-next-step > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.prototype-next-step .check-mark { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--ui-border-strong); border-radius: 50%; color: var(--ui-success); font-size: var(--ui-text-xs); }
+.prototype-next-step.done .check-mark { border-color: var(--ui-success); background: var(--ui-success-soft); }
 .entity-detail-slot:empty { display: none; }
 /* Page-by-page prototype review */
 .prototype-review-bar { display: grid; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface); }

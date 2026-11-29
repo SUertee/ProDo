@@ -324,3 +324,23 @@ class WorkflowTests(unittest.TestCase):
         result = self.workflow.complete(task['id'], project)
         actual = json.loads((Path(result['result_dir']) / 'project.json').read_text())
         self.assertEqual(actual['requirements'][0]['review_status'], 'draft')
+
+
+class TechnicalDesignNoticeTests(unittest.TestCase):
+    """Generation reminds that API drafts are due once the prototype is confirmed."""
+
+    def notices(self, decisions, apis=None):
+        from workflow import technical_design_notices
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 'review.json').write_text(json.dumps({'decisions': decisions}), encoding='utf-8')
+            project = {'prototype_design': {'pages': [{'page_id': 'home'}, {'page_id': 'detail'}]}, 'apis': apis or []}
+            return technical_design_notices(project, Path(folder))
+
+    def test_confirmed_prototype_without_apis_leaves_a_notice(self):
+        notices = self.notices([{'review_stage': 'release', 'target': 'prototype/index.html', 'outcome': 'confirmed'}])
+        self.assertEqual(len(notices), 1)
+        self.assertIn('2 个页面', notices[0])
+
+    def test_no_notice_before_confirmation_or_once_apis_exist(self):
+        self.assertEqual(self.notices([]), [])
+        self.assertEqual(self.notices([{'review_stage': 'release', 'target': 'prototype/index.html', 'outcome': 'confirmed'}], apis=[{'api_id': 'list'}]), [])

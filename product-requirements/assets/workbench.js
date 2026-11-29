@@ -93,6 +93,32 @@
     return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
   }
   function empty(text) { return element('div', text, 'workbench-empty'); }
+  // The workbench cannot run the Skill itself; steps that need it hand over an instruction to paste into the host tool.
+  function techDesignInstruction() {
+    return ['用「产品需求落地」Skill 为项目《' + (project.name || project.project_id) + '》整理技术设计。',
+      '项目编号：' + project.project_id + '；基于版本：' + project.artifact_version + '。',
+      '按 references/prototype.md「原型之后：技术设计」：逐个原型页面列出它读写的数据和操作，整理成接口草案写入 apis，用 page_ids 写明调用页面；把接口归到 technical_architecture 的构件并写上 page_ids；接口请求、响应用到的数据补进 business_model 的实体和字段。',
+      '完成后生成新版本，停下等我在工作台核对。'].join('\n');
+  }
+  // One button: copies the instruction and says so on itself; falls back to a hidden textarea when the clipboard API is refused.
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const area = element('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.append(area); area.select();
+      const done = document.execCommand?.('copy') || false; area.remove(); return done;
+    }
+  }
+  function techDesignButton(primary = true) {
+    const label = '复制整理接口的指令';
+    const copy = iconLabel(element('button', label, primary ? 'button primary small' : 'button small'), 'copy'); copy.type = 'button';
+    copy.title = '粘贴到 Claude Code、码道等装了这个 Skill 的工具里';
+    copy.addEventListener('click', async () => {
+      const done = await copyText(techDesignInstruction());
+      copy.replaceChildren(); iconLabel(Object.assign(copy, {textContent: done ? '已复制，粘贴给 Skill' : '复制失败，请重试'}), done ? 'decided' : 'copy');
+      setTimeout(() => { if (copy.isConnected) { copy.replaceChildren(); iconLabel(Object.assign(copy, {textContent: label}), 'copy'); } }, 2400);
+    });
+    return copy;
+  }
   function analysisFor(job) {
     return serverState?.tasks?.filter(task => (task.job_ids || []).includes(job.job_id)).at(-1);
   }
@@ -2044,6 +2070,17 @@
       }
       head.append(actions);
       reviewBar.append(head);
+      // After the prototype is confirmed the next step is the technical design; say so here instead of leaving it to be found.
+      if (released || releases.length) {
+        const apis = project.apis || [];
+        const next = element('div', null, 'prototype-next-step' + (apis.length ? ' done' : ''));
+        const text = element('div');
+        text.append(element('strong', '下一步：整理技术设计'), element('span', apis.length ? '已有 ' + apis.length + ' 个接口草案' : '还没有接口草案', 'prototype-review-note'));
+        next.append(element('span', apis.length ? '✓' : '', 'check-mark'), text);
+        if (apis.length) { const view = element('button', '查看接口', 'button ghost small'); view.type = 'button'; view.addEventListener('click', () => { technicalTab = 'api'; navigate('technical'); }); next.append(view); }
+        else next.append(techDesignButton(false));
+        reviewBar.append(next);
+      }
       // The place just picked in the prototype, waiting for what should change there.
       const draftPage = prototypeDraft && pages.find(page => page.page_id === prototypeDraft.page_id);
       if (draftPage) {
@@ -2321,7 +2358,13 @@
   function typeLabel(value) { return value ? typeLabels[String(value).trim().toLowerCase()] || value : '待确认'; }
   function api() {
     const apis = (project.apis || []).filter(matches);
-    if (!apis.length) { content.append(empty('暂无接口设计：本次分析没有整理接口草案。需要时让 Skill 按已确认需求补充 apis，并标为草案')); return; }
+    if (!apis.length) {
+      if ((project.apis || []).length) { content.append(empty('没有匹配的接口，可调整搜索词')); return; }
+      const box = element('div', null, 'workbench-empty api-empty');
+      box.append(element('p', '接口在原型确认后整理，当前版本还没有接口草案。'), techDesignButton());
+      content.append(box);
+      return;
+    }
     const list = element('section', null, 'panel api-list'); list.setAttribute('aria-label', '接口列表');
     const head = element('div', null, 'api-head');
     for (const label of ['方法', '路径', '用途', '状态']) head.append(element('span', label));
@@ -2646,6 +2689,7 @@
       if (entry.kind !== 'generation' && fresh.length) facts.push('生成' + fresh.join('、'));
       if (failed.length) facts.push(failed.join('、') + '生成失败');
       if (entry.conflicts) facts.push(entry.conflicts + ' 处需核对');
+      facts.push(...(entry.notices || []));
       // The baseline is only worth saying when it is not simply the entry below.
       const previous = history[history.indexOf(entry) + 1];
       if (entry.baseline_version && previous && previous.version !== entry.baseline_version) facts.push('基于 ' + entry.baseline_version);

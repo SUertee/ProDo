@@ -449,7 +449,21 @@ def build_artifacts(project, sources, root, request, baseline):
             fresh.append(kind)
     records, summary = generate(project, sources, root, fresh) if fresh else ([], {'project_id': project['project_id'], 'artifact_version': project['artifact_version'], 'results': []})
     summary['results'] = reused_results + summary['results']
+    notices = technical_design_notices(project, previous_dir)
+    if notices:
+        summary['notices'] = notices
     return reused_records + records, summary
+
+
+def technical_design_notices(project, previous_dir):
+    """Once the prototype is confirmed the technical design comes next; say so when no API drafts exist yet."""
+    pages = (project.get('prototype_design') or {}).get('pages') or []
+    review = read_json(previous_dir / 'review.json') if (previous_dir / 'review.json').is_file() else {}
+    confirmed = any(item.get('review_stage') == 'release' and item.get('target') == 'prototype/index.html' and item.get('outcome') == 'confirmed'
+                    for item in review.get('decisions') or [])
+    if pages and confirmed and not project.get('apis'):
+        return [f'原型已确认（{len(pages)} 个页面），还没有接口草案：按 references/prototype.md「原型之后：技术设计」整理 apis']
+    return []
 
 
 def history_entry(kind, project, request, diff, generation, task_id=None):
@@ -459,6 +473,7 @@ def history_entry(kind, project, request, diff, generation, task_id=None):
             'changes': len(diff.get('changes', [])), 'conflicts': len(diff.get('conflicts', [])),
             'decisions': [{key: item.get(key) for key in ('target', 'outcome', 'comment', 'reviewer', 'decided_at', 'created_at') if item.get(key) not in (None, '')} for item in decisions],
             'document': (request.get('document_edit') or {}).get('document'),
+            **({'notices': generation['notices']} if (generation or {}).get('notices') else {}),
             'generated': [{'capability': item['capability'], 'status': item['generation_status'],
                            **({'flow_index': item['flow_index']} if 'flow_index' in item else {}),
                            **({'reused_from': item['reused_from']} if item.get('reused_from') else {})} for item in (generation or {}).get('results', [])]}
