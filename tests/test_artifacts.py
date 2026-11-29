@@ -197,7 +197,7 @@ class ArtifactTests(unittest.TestCase):
             '<!doctype html><head><title>FinDesk</title><style></style></head>'
             '<body><script type="application/json" id="schemaData">{}</script>'
             '<script>const pos={};const byId={};const a=make(\'b\',\'\',t.id),b=make(\'h2\',\'\',t.id);const hay=[t.id,t.description,'
-            'label=`${t.id}，${t.description}`;c=>[c.name,c.type];n.append(make(\'code\',\'\',c.name));meta=make(\'span\',\'\',`${t.columns.length} 字段`);make(\'h2\',\'\',t.id),make(\'p\',\'\',t.description);const s="statement_import_records";</script></body>',
+            'label=`${t.id}，${t.description}`;c=>[c.name,c.type];n.append(make(\'code\',\'\',c.name));meta=make(\'span\',\'\',`${t.columns.length} 字段 · ${data.relations.filter(r=>r.from===t.id||r.to===t.id).length} 关系`);make(\'h2\',\'\',t.id),make(\'p\',\'\',t.description);const s="statement_import_records";</script></body>',
             encoding='utf-8',
         )
         project = copy.deepcopy(self.project)
@@ -211,9 +211,10 @@ class ArtifactTests(unittest.TestCase):
         payload = json.loads(re.search(r'id="schemaData">(.*?)</script>', text, re.S)[1])
         self.assertEqual(payload['tables'][0]['id'], 'E1')
         self.assertEqual(payload['tables'][0]['label'], '用户账号')
-        self.assertIn("make('b','',t.id)", text)
-        self.assertIn("make('h2','',t.id),...(t.label?[make('p','tableLabel',t.label)]:[])", text)
-        self.assertIn("`${t.label?t.label+' · ':''}${t.columns.length} 字段`", text)
+        self.assertIn("make('b','',t.label||t.id)", text)
+        self.assertIn("make('h2','',t.label||t.id),...(t.label?[make('p','tableLabel',t.id)]:[])", text)
+        self.assertNotIn("make('p','',t.description)", text)
+        self.assertIn("t.label?`${t.id} · ${t.columns.length} 字段`", text)
         self.assertIn('const hay=[t.id,t.label,t.description,', text)
         self.assertIn('`${t.id} ${t.label||""}，${t.description}`', text)
         self.assertEqual(payload['tables'][0]['columns'][0]['label'], '主题')

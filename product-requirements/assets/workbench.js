@@ -1286,7 +1286,7 @@
   // One drawing style for every built-in diagram (architecture, modules, flows, data model): boxes in columns joined by curved arrows.
   // columns: [{id, name}] left to right; framed columns get a labelled band. nodes: [{id, column, title, caption}]. links: [{from, to, label}].
   // groups: [{name, ids}] draws a labelled frame around those boxes (business domains in the data model).
-  function boxDiagram({label, columns, nodes, links = [], framed = false, groups = [], mono = false, onSelect = null}) {
+  function boxDiagram({label, columns, nodes, links = [], framed = false, groups = [], onSelect = null}) {
     const used = columns.filter(column => nodes.some(node => node.column === column.id));
     const wide = used.length > 4;
     // Gaps grow with the longest link label so labels sit between boxes instead of over them.
@@ -1337,7 +1337,7 @@
         group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(node.id); } });
       }
       group.append(svgNode('rect', {...pos, width: nodeWidth, height: 62, rx: 9, class: 'architecture-component'}));
-      group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + (node.caption ? 27 : 36), 'text-anchor': 'middle', class: 'diagram-label' + (mono ? ' diagram-mono' : '')}, node.title));
+      group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + (node.caption ? 27 : 36), 'text-anchor': 'middle', class: 'diagram-label'}, node.title));
       if (node.caption) group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + 47, 'text-anchor': 'middle', class: 'diagram-caption'}, node.caption));
       svg.append(group); nodeGroups.set(node.id, group);
     });
@@ -2178,11 +2178,9 @@
   // Fields of one business entity, shared by the Schema Canvas view and the plain fallback.
   function entityDetail(entity, links, entitiesById) {
     const key = entity.entity_id || entity.name;
-    const detail = panel(key, 'database');
+    const detail = panel(entity.name || key, 'database');
     detail.classList.add('entity-detail'); detail.dataset.entityId = key;
-    detail.querySelector('h2')?.classList.add('entity-table-name');
-    if (entity.name && entity.name !== key) detail.append(element('p', entity.name, 'entity-label'));
-    if (entity.description) detail.append(element('p', entity.description, 'material-metadata'));
+    if (entity.name && entity.name !== key) detail.append(element('p', key, 'entity-table-name'));
     if (Array.isArray(entity.fields) && entity.fields.length) {
       const scroll = element('div', null, 'data-table-scroll');
       const table = element('table', null, 'data-table');
@@ -2272,9 +2270,9 @@
     const {rank, columns} = rankColumns(shown.map(identity), edges);
     const domains = new Map();
     shown.forEach(entity => { const key = entity.domain || 'business'; if (!domains.has(key)) domains.set(key, {name: entity.domain_label || (key === 'business' ? '业务数据' : key), ids: []}); domains.get(key).ids.push(identity(entity)); });
-    const diagram = boxDiagram({label: '数据模型：业务实体与关系', columns, links: edges, mono: true,
+    const diagram = boxDiagram({label: '数据模型：业务实体与关系', columns, links: edges,
       groups: [...domains.values()].map(group => ({name: group.name + ' · ' + group.ids.length + ' 张表', ids: group.ids})),
-      nodes: shown.map(entity => ({id: identity(entity), column: rank.get(identity(entity)), title: identity(entity), caption: [entity.name !== identity(entity) && entity.name, (entity.fields?.length || 0) + ' 个字段'].filter(Boolean).join(' · ')})),
+      nodes: shown.map(entity => ({id: identity(entity), column: rank.get(identity(entity)), title: entity.name || identity(entity), caption: [entity.name && entity.name !== identity(entity) && identity(entity), (entity.fields?.length || 0) + ' 个字段'].filter(Boolean).join(' · ')})),
       onSelect: key => { selectedEntity = key; render(); content.querySelector('.entity-map .diagram-node[aria-pressed="true"]')?.focus(); }});
     diagram.select(identity(current));
     map.append(diagram.node);

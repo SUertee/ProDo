@@ -249,9 +249,10 @@ def schema_canvas(project, root):
     template = re.sub(r'<p class="lead">.*?</p>', '<p class="lead">候选业务模型 · ' + html.escape(project['artifact_version']) + '</p>', template, count=1, flags=re.S)
     template = template.replace('Schema 覆盖', '实体覆盖').replace('当前结构，不包含数据库记录或个人财务数据', '候选模型，字段与关系依据当前项目需求')
     template = template.replace('width:1500px', f'width:{width}px;margin:0 auto').replace('height:1130px', f'height:{height}px').replace('width="1500" height="1130" viewBox="0 0 1500 1130"', f'width="{width}" height="{height}" viewBox="0 0 {width} {height}"')
-    # Table and column names stay in English as in the database; the Chinese name and description sit underneath.
-    label_patches = [("meta=make('span','',`${t.columns.length} 字段", "meta=make('span','',`${t.label?t.label+' · ':''}${t.columns.length} 字段"),
-                     ("make('h2','',t.id),make('p','',t.description)", "make('h2','',t.id),...(t.label?[make('p','tableLabel',t.label)]:[]),make('p','',t.description)"),
+    # Tables read by their Chinese name with the English table name underneath; columns stay English with the Chinese name below.
+    label_patches = [("make('b','',t.id)", "make('b','',t.label||t.id)"),
+                     ("meta=make('span','',`${t.columns.length} 字段 · ${data.relations.filter(r=>r.from===t.id||r.to===t.id).length} 关系`)", "meta=make('span','',t.label?`${t.id} · ${t.columns.length} 字段`:`${t.columns.length} 字段 · ${data.relations.filter(r=>r.from===t.id||r.to===t.id).length} 关系`)"),
+                     ("make('h2','',t.id),make('p','',t.description)", "make('h2','',t.label||t.id),...(t.label?[make('p','tableLabel',t.id)]:[])"),
                      ('const hay=[t.id,t.description,', 'const hay=[t.id,t.label,t.description,'),
                      ('`${t.id}，${t.description}`', '`${t.id} ${t.label||""}，${t.description}`'),
                      ('c=>[c.name,c.type]', 'c=>[c.name,c.label,c.description,c.type]'),
@@ -261,7 +262,7 @@ def schema_canvas(project, root):
         template = template.replace(old, new)
     embedded_style = """
 :root{--bg:#f3f5f8;--paper:#fdfefe;--ink:#202d40;--muted:#5f6e83;--line:#dfe5ed;--blue:#2863d6;--blueSoft:#edf3ff}
-.tableNode b{font-size:14px}.tableNode span{font-size:12px}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}.colLabel{display:block;color:var(--ink);font-size:12px;margin-top:4px}.tableLabel{margin:2px 0 6px;color:var(--ink);font-size:14px;font-weight:600}.colNote{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px;white-space:normal}.columns th,.columns td:not(:first-child),.columns .key{white-space:nowrap}
+.tableNode b{font-size:14px}.tableNode span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.columns,.columns code{font-size:13px}.domainBox strong{font-size:14px}.domainBox small{font-size:12px}.canvasWrap{min-height:280px}.panelHead p{font-size:13px}.rel b,.rel span{font-size:12px}.colLabel{display:block;color:var(--ink);font-size:12px;margin-top:4px}.tableLabel{margin:2px 0 6px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}.colNote{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px;white-space:normal}.columns th,.columns td:not(:first-child),.columns .key{white-space:nowrap}
 html[data-embedded] .top,html[data-embedded] footer{display:none}html[data-embedded] .shell{padding:16px}html[data-embedded] .toolbar{margin-top:0}
 """
     embedded_style += f'html[data-embedded] .canvasWrap{{min-height:0;height:{min(height, 520)}px}}html[data-embedded] .panel{{position:static;max-height:none}}'

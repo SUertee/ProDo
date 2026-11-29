@@ -122,9 +122,7 @@ p:last-child { margin-bottom: 0; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table .field-name { color: var(--ui-ink); }
 .data-table .field-label { display: block; margin-top: 4px; color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.entity-detail .entity-table-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.entity-detail .entity-label { margin: 0 0 4px; color: var(--ui-ink); font-weight: 600; }
-.diagram-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.entity-detail .entity-table-name { margin: -4px 0 12px; color: var(--ui-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--ui-text-sm); }
 [role="tabpanel"] { display: grid; gap: 20px; min-width: 0; }
 .workbench-empty { padding: 48px 24px; text-align: center; color: var(--ui-muted); border: 1px dashed var(--ui-border-strong); border-radius: var(--ui-radius); background: var(--ui-surface-subtle); }
 .workbench-preview { width: 100%; max-width: 100%; min-height: 70vh; margin-top: 20px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm); background: var(--ui-surface); }
