@@ -382,6 +382,15 @@ video { width: 100%; max-height: 520px; margin-top: 20px; background: var(--ui-n
 .diagram-label { font-family: inherit; font-weight: 500; font-size: var(--ui-text-md); fill: var(--ui-ink); }
 .diagram-caption { font-family: inherit; font-size: var(--ui-text-xs); fill: var(--ui-muted); }
 .architecture-component { fill: var(--ui-surface); stroke: var(--ui-border-strong); stroke-width: 1.5; }
+.diagram-node[role="button"] { cursor: pointer; }
+.diagram-node[role="button"]:hover .architecture-component { stroke: var(--ui-accent-border); }
+.diagram-node:focus { outline: none; }
+.diagram-node:focus-visible .architecture-component { stroke: var(--ui-accent); stroke-width: 3; }
+.diagram-node[aria-pressed="true"] .architecture-component { fill: var(--ui-accent-soft); stroke: var(--ui-accent); stroke-width: 2; }
+.diagram-link-label { paint-order: stroke; stroke: var(--ui-surface); stroke-width: 4px; stroke-linejoin: round; }
+.flow-title { margin: 0; font-size: var(--ui-text-md); }
+.flow-step-detail { margin-top: 16px; }
+.flow-step-detail h2 { margin: 0 0 8px; font-size: var(--ui-text-lg); }
 
 [data-usecase-id]:focus { outline: none; }
 [data-usecase-id]:focus-visible .usecase-function { stroke: var(--ui-accent); stroke-width: 3; }
@@ -871,12 +880,6 @@ video { width: 100%; max-height: 520px; margin-top: 20px; background: var(--ui-n
 .version-changes .version-change { margin: 6px 0 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .version-changes .version-change.conflict { color: var(--ui-warning); }
 
-.entity-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-.entity-card { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius); background: var(--ui-accent-soft); color: var(--ui-ink); text-align: start; cursor: pointer; }
-.entity-card strong { font-size: var(--ui-text-md); }
-.entity-card span { color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.entity-card:hover { border-color: var(--ui-accent-border); }
-.entity-card[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); background: var(--ui-surface); }
 .entity-relations { margin: 12px 0 0; padding-inline-start: 18px; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .entity-reqs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 

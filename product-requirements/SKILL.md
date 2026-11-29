@@ -79,7 +79,7 @@ metadata:
 
 ### 文件清单
 - `project.json`、`sources.jsonl`、`proposal.md`、`prd.md`（按 `assets/document-templates.md` 的方案 7 章、PRD 9 章）、`workbench/index.html`（七页固定为总览、会议素材、功能需求、方案文档、原型预览、技术设计、评审记录）、`review.json`、`diff.json`、`generation.json`、`history.json`、`manifest.json`。
-- 有已确认需求时才有 `prototype/index.html`；有 Archify / Schema Canvas 产物时才有 `diagrams/*.html`、`data-model/index.html`，缺失时在 `generation.json` 记 `failed` 并保留原因，不得记为 `success`；工作台用内置画法显示技术架构和数据模型，模块图显示“模块图待生成”，向用户说明装上依赖后可生成正式图。
+- 有已确认需求时才有 `prototype/index.html`；有 Archify / Schema Canvas 产物时才有 `diagrams/*.html`、`data-model/index.html`，缺失时在 `generation.json` 记 `failed` 并保留原因，不得记为 `success`；工作台用内置画法显示技术架构、业务模块、业务流程和数据模型（同一种方框连线样式），向用户说明装上依赖后可生成正式图。
 
 ### P0 必填（缺了原型整单不出）
 原型生成前先做前置物检查，缺什么先报缺什么，不要直接调 `prototype_design.py` 等它报错：

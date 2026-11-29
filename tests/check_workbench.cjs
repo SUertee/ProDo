@@ -154,6 +154,14 @@ async function settle() {
   assert.equal(document.querySelector('.meeting-evidence'), null);
   assert.equal(document.activeElement.dataset.sourceRef, timedSource.source_id);
   navigate('modules');
+  button('业务模块').click();
+  assert(document.querySelector('.module-map, .module-surface .diagram-node'), 'module map is drawn with or without Archify');
+  assert.doesNotMatch(document.getElementById('page-content').textContent, /模块图待生成/);
+  if (!document.querySelector('.module-map')) {
+    document.querySelector('.module-surface .diagram-node').dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
+    assert.equal(document.querySelectorAll('.module-surface .diagram-node[aria-pressed="true"]').length, 1);
+  }
+  button('需求列表').click();
   const feedback = document.querySelector('.requirement-feedback');
   assert.match(feedback.textContent, /电话必填吗？.*选填.*有回访需求时才必填.*客服主管/);
   assert.equal(feedback.querySelector('a').getAttribute('href'), '/api/jobs/' + jobId + '/original');
