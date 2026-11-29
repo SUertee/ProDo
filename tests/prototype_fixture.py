@@ -16,7 +16,7 @@ FIXTURE = Path(__file__).parent / 'fixtures/service-desk-meeting.txt'
 
 TICKETS_MARKUP = r"""
 <div class="ui-stack">
-  <div class="svc-head"><h1 class="ui-title">工单</h1><button class="ui-button primary" type="button" data-goto="create" data-roles="agent">新建工单</button></div>
+  <header class="ui-page-head svc-head"><h1 class="ui-title">工单</h1><button class="ui-button primary" type="button" data-goto="create" data-roles="agent">新建工单</button></header>
   <section class="ui-card" data-req="REQ-002">
     <form class="svc-search" id="ticket-search">
       <div class="ui-field"><label for="ticket-query">主题或手机号</label><input id="ticket-query" type="search" placeholder="输入主题关键字或手机号"></div>
@@ -85,7 +85,7 @@ P.onShow('tickets', draw);
 
 CREATE_MARKUP = r"""
 <section class="ui-card" data-req="REQ-001">
-  <h1 class="ui-title">新建工单</h1>
+  <header class="ui-page-head"><h1 class="ui-title">新建工单</h1></header>
   <form class="ui-stack svc-form" id="create-form">
     <div class="ui-field"><label for="subject">主题</label><input id="subject" required maxlength="80" placeholder="例如：洗衣机无法脱水"></div>
     <div class="ui-field"><label for="phone">客户手机号</label><input id="phone" required inputmode="numeric" pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
@@ -126,7 +126,7 @@ DETAIL_MARKUP = r"""
   <section class="ui-card svc-denied" data-state="denied">这张工单不归你负责，客服只能查看自己负责的工单。</section>
   <div class="ui-stack" id="detail-main">
     <section class="ui-card" data-req="REQ-004">
-      <div class="svc-head"><h1 class="ui-title" id="detail-title"></h1><span class="svc-status" id="detail-status"></span></div>
+      <header class="ui-page-head svc-head"><h1 class="ui-title" id="detail-title"></h1><span class="svc-status" id="detail-status"></span></header>
       <dl class="svc-meta" id="detail-meta"></dl>
       <form class="ui-stack" id="note-form">
         <div class="ui-field"><label for="note">处理备注</label><textarea id="note" rows="3" required></textarea></div>

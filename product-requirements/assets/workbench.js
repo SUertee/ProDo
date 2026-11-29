@@ -21,6 +21,7 @@
   let selectedModule = null;
   let moduleView = 'list';
   let selectedWorkflowIndex = 0;
+  let selectedFlowStep = null;
   let selectedRequirement = null;
   let requirementFocus = null;
   let editorField = null;
@@ -29,7 +30,10 @@
   let requirementTab = 'detail';
   let moduleFrame = null;
   let selectDiagramModule = null;
+  let selectBuiltinModule = null;
   const requestedDocument = new URLSearchParams(location.search).get('document');
+  // A past version opened from the version history: shown as it was, without the local tools that would write to it.
+  const readOnly = new URLSearchParams(location.search).has('readonly');
   let selectedDocument = ['proposal.md', 'prd.md'].includes(requestedDocument) ? requestedDocument : 'proposal.md';
   let handoffOpen = requestedDocument === 'agent-prompt.md';
   let handoffMessage = '';
@@ -89,6 +93,32 @@
     return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
   }
   function empty(text) { return element('div', text, 'workbench-empty'); }
+  // The workbench cannot run the Skill itself; steps that need it hand over an instruction to paste into the host tool.
+  function techDesignInstruction() {
+    return ['用「产品需求落地」Skill 为项目《' + (project.name || project.project_id) + '》整理技术设计。',
+      '项目编号：' + project.project_id + '；基于版本：' + project.artifact_version + '。',
+      '按 references/prototype.md「原型之后：技术设计」：逐个原型页面列出它读写的数据和操作，整理成接口草案写入 apis，用 page_ids 写明调用页面；把接口归到 technical_architecture 的构件并写上 page_ids；接口请求、响应用到的数据补进 business_model 的实体和字段。',
+      '完成后生成新版本，停下等我在工作台核对。'].join('\n');
+  }
+  // One button: copies the instruction and says so on itself; falls back to a hidden textarea when the clipboard API is refused.
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const area = element('textarea'); area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.append(area); area.select();
+      const done = document.execCommand?.('copy') || false; area.remove(); return done;
+    }
+  }
+  function techDesignButton(primary = true) {
+    const label = '复制整理接口的指令';
+    const copy = iconLabel(element('button', label, primary ? 'button primary small' : 'button small'), 'copy'); copy.type = 'button';
+    copy.title = '粘贴到 Claude Code、码道等装了这个 Skill 的工具里';
+    copy.addEventListener('click', async () => {
+      const done = await copyText(techDesignInstruction());
+      copy.replaceChildren(); iconLabel(Object.assign(copy, {textContent: done ? '已复制，粘贴给 Skill' : '复制失败，请重试'}), done ? 'decided' : 'copy');
+      setTimeout(() => { if (copy.isConnected) { copy.replaceChildren(); iconLabel(Object.assign(copy, {textContent: label}), 'copy'); } }, 2400);
+    });
+    return copy;
+  }
   function analysisFor(job) {
     return serverState?.tasks?.filter(task => (task.job_ids || []).includes(job.job_id)).at(-1);
   }
@@ -1279,6 +1309,82 @@
     if (nodes.some(node => node.id === selectedArchitecture)) select(selectedArchitecture);
     return {host, select};
   }
+  // One drawing style for every built-in diagram (architecture, modules, flows, data model): boxes in columns joined by curved arrows.
+  // columns: [{id, name}] left to right; framed columns get a labelled band. nodes: [{id, column, title, caption}]. links: [{from, to, label}].
+  // groups: [{name, ids}] draws a labelled frame around those boxes (business domains in the data model).
+  function boxDiagram({label, columns, nodes, links = [], framed = false, groups = [], onSelect = null}) {
+    const used = columns.filter(column => nodes.some(node => node.column === column.id));
+    const wide = used.length > 4;
+    // Gaps grow with the longest link label so labels sit between boxes instead of over them.
+    const longest = Math.max(0, ...links.map(link => String(link.label || '').length));
+    const nodeWidth = wide ? 160 : 230, band = nodeWidth + 50, step = band + Math.max(20, longest * 12 - 30);
+    const top = framed || groups.length ? 65 : 28;
+    const rows = Math.max(1, ...used.map(column => nodes.filter(node => node.column === column.id).length));
+    const height = Math.max(framed ? 280 : 150, top + (rows - 1) * 100 + 62 + (framed || groups.length ? 40 : 28));
+    const width = Math.max(420, used.length * step + 30);
+    const svg = svgNode('svg', {viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': label});
+    // Never drawn larger than life: a two-box model stays two boxes wide instead of filling the page.
+    svg.style.maxWidth = width + 'px'; svg.style.minWidth = Math.min(700, width) + 'px'; svg.style.marginInline = 'auto';
+    const markerId = 'box-arrow-' + Math.random().toString(36).slice(2, 8);
+    const defs = svgNode('defs'); const marker = svgNode('marker', {id: markerId, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto'});
+    marker.append(svgNode('path', {d: 'M0,0 L8,4 L0,8 Z', fill: '#8293a9'})); defs.append(marker); svg.append(defs);
+    const positions = new Map();
+    used.forEach((column, index) => {
+      const x = 15 + index * step;
+      if (framed) {
+        svg.append(svgNode('rect', {x, y: 12, width: band, height: height - 24, rx: 12, class: 'usecase-boundary'}));
+        svg.append(svgNode('text', {x: x + 18, y: 40, class: 'diagram-label'}, column.name));
+      }
+      nodes.filter(node => node.column === column.id).forEach((node, row) => positions.set(node.id, {x: x + 25, y: top + row * 100}));
+    });
+    groups.forEach(group => {
+      const boxes = group.ids.map(id => positions.get(id)).filter(Boolean); if (!boxes.length) return;
+      const x = Math.min(...boxes.map(box => box.x)) - 25, right = Math.max(...boxes.map(box => box.x)) + nodeWidth + 25;
+      const bottom = Math.max(...boxes.map(box => box.y)) + 62 + 28;
+      svg.append(svgNode('rect', {x, y: 12, width: right - x, height: bottom - 12, rx: 12, class: 'usecase-boundary'}));
+      svg.append(svgNode('text', {x: x + 18, y: 40, class: 'diagram-label'}, group.name));
+    });
+    const labels = [];
+    links.forEach(link => {
+      const a = positions.get(link.from), b = positions.get(link.to); if (!a || !b || link.from === link.to) return;
+      const same = b.x === a.x, forward = b.x > a.x;
+      const x1 = same ? a.x + nodeWidth / 2 : a.x + (forward ? nodeWidth : 0), y1 = same ? (b.y > a.y ? a.y + 62 : a.y) : a.y + 31;
+      const x2 = same ? b.x + nodeWidth / 2 : b.x + (forward ? 0 : nodeWidth), y2 = same ? (b.y > a.y ? b.y : b.y + 62) : b.y + 31;
+      svg.append(svgNode('path', {d: same ? `M${x1},${y1} L${x2},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, class: 'architecture-link', 'marker-end': `url(#${markerId})`}));
+      if (link.label) labels.push(svgNode('text', {x: (x1 + x2) / 2 + (same ? 8 : 0), y: (y1 + y2) / 2 - 6, 'text-anchor': same ? 'start' : 'middle', class: 'diagram-caption diagram-link-label'}, link.label));
+    });
+    const nodeGroups = new Map();
+    nodes.forEach(node => {
+      const pos = positions.get(node.id); if (!pos) return;
+      const group = svgNode('g', {class: 'diagram-node'});
+      if (onSelect) {
+        group.setAttribute('role', 'button'); group.setAttribute('tabindex', 0); group.setAttribute('aria-pressed', 'false'); group.setAttribute('aria-label', '查看：' + node.title);
+        group.addEventListener('click', () => onSelect(node.id));
+        group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(node.id); } });
+      }
+      group.append(svgNode('rect', {...pos, width: nodeWidth, height: 62, rx: 9, class: 'architecture-component'}));
+      group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + (node.caption ? 27 : 36), 'text-anchor': 'middle', class: 'diagram-label'}, node.title));
+      if (node.caption) group.append(svgNode('text', {x: pos.x + nodeWidth / 2, y: pos.y + 47, 'text-anchor': 'middle', class: 'diagram-caption'}, node.caption));
+      svg.append(group); nodeGroups.set(node.id, group);
+    });
+    svg.append(...labels);
+    const wrapper = element('div', null, 'content-diagram'); wrapper.append(svg);
+    return {node: wrapper, select(id) { nodeGroups.forEach((group, key) => group.setAttribute('aria-pressed', String(key === id))); }};
+  }
+  // Columns for nodes joined by directed links: each node sits one column right of everything that points to it.
+  function rankColumns(ids, links) {
+    const rank = new Map(ids.map(id => [id, 0]));
+    for (let pass = 0; pass < ids.length; pass++) {
+      let moved = false;
+      for (const link of links) {
+        if (!rank.has(link.from) || !rank.has(link.to) || link.from === link.to) continue;
+        if (rank.get(link.to) < rank.get(link.from) + 1 && rank.get(link.from) + 1 < ids.length) { rank.set(link.to, rank.get(link.from) + 1); moved = true; }
+      }
+      if (!moved) break;
+    }
+    const count = Math.max(0, ...rank.values()) + 1;
+    return {rank, columns: Array.from({length: count}, (_, index) => ({id: index, name: ''}))};
+  }
   function technicalArchitecture() {
     const architecture = project.technical_architecture;
     if (!architecture?.components?.length) { content.append(empty('技术架构待确认')); return; }
@@ -1317,40 +1423,16 @@
       frame.addEventListener('load', () => { if (selectedArchitecture) details.select(selectedArchitecture); });
       card.append(frame); content.append(card, details.host); return;
     }
-    const layers = architecture.layers || [];
-    const nodes = architecture.components;
-    const height = Math.max(280, ...layers.map(layer => nodes.filter(node => node.layer === layer.id).length * 100 + 90));
-    const width = Math.max(700, layers.length * 300 + 30);
-    const svg = svgNode('svg', {viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': '技术架构：系统组件与连接'});
-    const defs = svgNode('defs'); const marker = svgNode('marker', {id: 'architecture-arrow', markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto'}); marker.append(svgNode('path', {d: 'M0,0 L8,4 L0,8 Z', fill: '#8293a9'})); defs.append(marker); svg.append(defs);
-    const positions = new Map();
-    layers.forEach((layer, index) => {
-      const x = 15 + index * 300;
-      svg.append(svgNode('rect', {x, y: 12, width: 280, height: height - 24, rx: 12, class: 'usecase-boundary'}));
-      svg.append(svgNode('text', {x: x + 18, y: 40, class: 'diagram-label'}, layer.name));
-      nodes.filter(node => node.layer === layer.id).forEach((node, row) => positions.set(node.id, {x: x + 25, y: 65 + row * 100}));
-    });
-    (architecture.connections || []).forEach(connection => {
-      const a = positions.get(connection.from), b = positions.get(connection.to); if (!a || !b) return;
-      const forward = b.x > a.x; const same = b.x === a.x;
-      const x1 = same ? a.x + 115 : a.x + (forward ? 230 : 0), y1 = a.y + (same ? 62 : 31);
-      const x2 = same ? b.x + 115 : b.x + (forward ? 0 : 230), y2 = b.y + (same ? 0 : 31);
-      svg.append(svgNode('path', {d: same ? `M${x1},${y1} L${x2},${y2}` : `M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}`, class: 'architecture-link', 'marker-end': 'url(#architecture-arrow)'}));
-    });
     const details = architectureDetails(architecture);
-    nodes.forEach(node => {
-      const pos = positions.get(node.id); if (!pos) return;
-      const group = svgNode('g', {role: 'button', tabindex: 0, 'aria-label': '查看组件：' + node.name});
-      group.addEventListener('click', () => details.select(node.id, true));
-      group.addEventListener('keydown', event => {if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); details.select(node.id, true);}});
-      group.append(svgNode('rect', {...pos, width: 230, height: 62, rx: 9, class: 'architecture-component'}));
-      group.append(svgNode('text', {x: pos.x + 115, y: pos.y + 27, 'text-anchor': 'middle', class: 'diagram-label'}, node.name));
-      if (node.runtime) group.append(svgNode('text', {x: pos.x + 115, y: pos.y + 47, 'text-anchor': 'middle', class: 'diagram-caption'}, node.runtime));
-      svg.append(group);
-    });
+    const diagram = boxDiagram({label: '技术架构：系统组件与连接', framed: true,
+      columns: (architecture.layers || []).map(layer => ({id: layer.id, name: layer.name})),
+      nodes: architecture.components.map(node => ({id: node.id, column: node.layer, title: node.name, caption: node.runtime})),
+      links: architecture.connections || [], onSelect: id => { details.select(id, true); diagram.select(id); }});
+    // The drawing itself is the picker here, as with the Archify diagram.
+    details.host.querySelector('.module-filters')?.remove();
+    if (selectedArchitecture) diagram.select(selectedArchitecture);
     const card = panel('技术架构');
-    if (architecture.review_status !== 'confirmed') card.append(element('span', '设计建议 · 待确认', 'workbench-meta'));
-    const wrapper = element('div', null, 'content-diagram'); wrapper.append(svg); card.append(wrapper); content.append(card, details.host);
+    card.append(diagram.node); content.append(card, details.host);
   }
   function modules() {
     const bar = pendingReviewBar(); if (bar) content.append(bar);
@@ -1365,48 +1447,15 @@
     const filtering = queryInput.value || statusInput.value || evidenceInput.value;
     const choices = groups.filter(group => group.items.length || !filtering);
     let selected = choices.find(group => group.key === selectedModule) || choices[0];
-    const workflowFiles = (data.artifacts || [])
-      .filter(item => /^diagrams\/workflow(?:-\d+)?\.html$/.test(item.path))
-      .sort((a, b) => {
-        const idx = path => { const m = path.match(/workflow-(\d+)\.html$/); return m ? Number(m[1]) - 1 : 0; };
-        return idx(a.path) - idx(b.path);
-      });
-    if (moduleView === 'workflow' && !workflowFiles.length) moduleView = 'list';
     const tools = element('div', null, 'module-toolbar');
     const switcher = element('div', null, 'view-switcher page-tabs'); switcher.setAttribute('role', 'group'); switcher.setAttribute('aria-label', '需求视图');
     const moduleViews = [['list', '需求列表', 'modules'], ['map', '业务模块', 'technical'], ['usecases', '用例图', 'actors']];
-    if (workflowFiles.length) moduleViews.push(['workflow', '流程图', 'technical']);
     for (const [view, label, marker] of moduleViews) {
       const button = iconLabel(element('button', label), marker); button.type = 'button'; button.setAttribute('aria-pressed', String(moduleView === view));
       button.addEventListener('click', () => { moduleView = view; render(); content.querySelector('.view-switcher [aria-pressed="true"]')?.focus(); }); switcher.append(button);
     }
     tools.append(switcher, element('span', visible.length + ' / ' + requirements.length + ' 条需求', 'module-count'));
     content.append(tools);
-    if (moduleView === 'workflow') {
-      selectedWorkflowIndex = Math.min(selectedWorkflowIndex, workflowFiles.length - 1);
-      const flows = project.business_model?.flows || [];
-      if (workflowFiles.length > 1) {
-        content.append(sectionTabs(
-          workflowFiles.map((item, idx) => [String(idx), flows[idx]?.name || '流程 ' + (idx + 1)]),
-          String(selectedWorkflowIndex),
-          '选择业务流程',
-          key => { selectedWorkflowIndex = Number(key); render(); }
-        ));
-      }
-      const artifact = workflowFiles[selectedWorkflowIndex];
-      const flow = flows[selectedWorkflowIndex];
-      const card = element('section', null, 'panel diagram-card');
-      card.setAttribute('aria-label', flow?.name ? '流程图：' + flow.name : '流程图');
-      card.append(diagramOpenIcon(artifact.path, '在新页面打开流程图'));
-      const frame = element('iframe', null, 'workbench-preview');
-      frame.style.marginTop = '0';
-      frame.title = flow?.name || '业务流程图';
-      frame.setAttribute('sandbox', 'allow-scripts allow-forms');
-      frame.src = '../' + artifact.path.split('/').map(encodeURIComponent).join('/');
-      card.append(frame);
-      content.append(card);
-      return;
-    }
     if (!selected) { content.append(empty('暂无匹配需求，可调整搜索词或筛选条件')); return; }
     selectedModule = selected.key;
     if (moduleView === 'list') {
@@ -1450,6 +1499,7 @@
       selected = next; selectedModule = key;
       for (const button of filters.querySelectorAll('button')) button.setAttribute('aria-current', String(button.dataset.moduleKey === key));
       moduleDetails(selected, detail);
+      selectBuiltinModule?.(key);
       moduleFrame?.contentWindow?.postMessage({type: 'product-requirements:module-state', selected: (project.modules || []).findIndex(module => module.module_id === selected.module?.module_id), visible: choices.map(group => (project.modules || []).findIndex(module => module.module_id === group.module?.module_id))}, '*');
       if (reveal) detail.querySelector('h2')?.scrollIntoView?.({block: 'nearest'});
     }
@@ -1459,7 +1509,6 @@
       button.addEventListener('click', () => select(group.key, true)); filters.append(button);
     });
     content.append(workspace); workspace.append(surface);
-    if (moduleView === 'map' && !data.module_diagram) workspace.append(filters);
     workspace.append(detail);
     if (moduleView === 'usecases') {
       surface.append(useCaseDiagram(choices, (key, requirement) => { selectedRequirement = requirement; select(key, true); }));
@@ -1483,7 +1532,16 @@
       surface.append(frame);
       if (!(project.module_relations || []).length) surface.append(element('p', '模块间关系待补充', 'module-map-note'));
     } else if (moduleView === 'map') {
-      surface.append(empty('模块图待生成'));
+      // Built-in module map in the same style as the built-in architecture: modules left to right along their hand-offs.
+      const moduleList = project.modules || [];
+      const relations = (project.module_relations || []).map(item => ({from: item.from, to: item.to, label: item.label}));
+      const {rank, columns} = rankColumns(moduleList.map(module => module.module_id), relations);
+      const diagram = boxDiagram({label: '业务模块：模块与交接', columns,
+        nodes: moduleList.map(module => ({id: module.module_id, column: rank.get(module.module_id), title: module.name || module.module_id, caption: (module.requirement_ids || []).length + ' 条需求'})),
+        links: relations, onSelect: id => select('module:' + id, true)});
+      surface.classList.add('diagram-card'); surface.append(diagram.node);
+      if (!relations.length) surface.append(element('p', '模块间关系待补充', 'module-map-note'));
+      selectBuiltinModule = key => diagram.select(key.replace(/^module:/, ''));
     }
     select(selectedModule);
   }
@@ -1609,12 +1667,62 @@
     return list;
   }
   // Documents read top to bottom; the left list jumps to a chapter and follows the scroll position.
+  // Business flows belong to the solution: drawn under 方案文档, the Archify page when generated, the built-in drawing otherwise.
+  function drawableFlows() {
+    return (project.business_model?.flows || []).map((flow, index) => ({flow, index})).filter(({flow}) => Array.isArray(flow?.steps) && flow.steps.length >= 2);
+  }
+  function flowDiagrams() {
+    const flows = drawableFlows();
+    const flowFile = index => data.artifacts.find(item => item.path === (index === 0 ? 'diagrams/workflow.html' : `diagrams/workflow-${index + 1}.html`));
+    if (!flows.some(item => item.index === selectedWorkflowIndex)) selectedWorkflowIndex = flows[0].index;
+    if (flows.length > 1) {
+      content.append(sectionTabs(flows.map(({flow, index}) => [String(index), flow.name || '流程 ' + (index + 1)]), String(selectedWorkflowIndex), '选择业务流程',
+        key => { selectedWorkflowIndex = Number(key); selectedFlowStep = null; render(); }));
+    }
+    const flow = project.business_model.flows[selectedWorkflowIndex];
+    const artifact = flowFile(selectedWorkflowIndex);
+    const card = element('section', null, 'panel diagram-card');
+    card.setAttribute('aria-label', flow.name ? '流程图：' + flow.name : '流程图');
+    if (artifact) {
+      card.append(diagramOpenIcon(artifact.path, '在新页面打开流程图'));
+      const frame = element('iframe', null, 'workbench-preview');
+      frame.style.marginTop = '0'; frame.title = flow.name || '业务流程图'; frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+      frame.src = '../' + artifact.path.split('/').map(encodeURIComponent).join('/');
+      card.append(frame); content.append(card);
+      return;
+    }
+    // Built-in flow: steps follow their transitions (or listed order), same boxes and arrows as the architecture.
+    const steps = flow.steps.map((step, index) => ({...step, id: step.id || 'step-' + (index + 1)}));
+    const transitions = Array.isArray(flow.transitions) && flow.transitions.length ? flow.transitions.map(item => ({from: item.from, to: item.to, label: item.label || item.condition}))
+      : steps.slice(1).map((step, index) => ({from: steps[index].id, to: step.id}));
+    const {rank, columns} = rankColumns(steps.map(step => step.id), transitions);
+    const detail = element('section', null, 'panel architecture-inspector flow-step-detail');
+    const show = id => {
+      selectedFlowStep = id; diagram.select(id);
+      const step = steps.find(item => item.id === id);
+      detail.replaceChildren(element('h2', step.label || step.name || step.id));
+      if (step.actor || step.role) detail.append(element('p', '执行：' + (step.actor || step.role), 'inline-note'));
+      const related = requirements.filter(req => (step.requirement_ids || []).includes(req.requirement_id));
+      if (related.length) { const links = element('div', null, 'component-requirements'); const list = element('div', null, 'index-links'); related.forEach(req => list.append(requirementLink(req))); links.append(element('h3', '关联需求'), list); detail.append(links); }
+      else detail.append(element('p', '关联需求待补充', 'inline-note'));
+    };
+    const diagram = boxDiagram({label: '业务流程：' + (flow.name || '流程'), columns,
+      nodes: steps.map(step => ({id: step.id, column: rank.get(step.id), title: step.label || step.name || step.id, caption: step.actor || step.role || ((step.requirement_ids || []).length ? step.requirement_ids.length + ' 条需求' : '')})),
+      links: transitions, onSelect: show});
+    card.append(element('h2', flow.name || '业务流程', 'flow-title'), diagram.node); content.append(card);
+    if (steps.some(step => step.id === selectedFlowStep)) { content.append(detail); show(selectedFlowStep); }
+    else { detail.hidden = true; content.append(detail); }
+    diagram.node.addEventListener('click', () => { detail.hidden = false; });
+    diagram.node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') detail.hidden = false; });
+  }
   function documents() {
-    if (!['proposal.md', 'prd.md'].includes(selectedDocument)) selectedDocument = 'proposal.md';
+    const hasFlows = drawableFlows().length > 0;
+    if (!['proposal.md', 'prd.md', ...(hasFlows ? ['flows'] : [])].includes(selectedDocument)) selectedDocument = 'proposal.md';
     const name = selectedDocument;
-    const tabs = sectionTabs([['proposal.md', '项目方案', 'documents'], ['prd.md', 'PRD', 'modules']], name, '文档类型', key => { selectedDocument = key; documentChapter = 0; documentEditing = false; documentMessage = ''; render(); });
+    const tabs = sectionTabs([['proposal.md', '项目方案', 'documents'], ['prd.md', 'PRD', 'modules'], ...(hasFlows ? [['flows', '业务流程', 'technical']] : [])], name, '文档类型', key => { selectedDocument = key; documentChapter = 0; documentEditing = false; documentMessage = ''; render(); });
     tabs.classList.add('document-type-tabs', 'page-tabs');
     content.append(tabs);
+    if (name === 'flows') { flowDiagrams(); return; }
     const text = documentDrafts[name] ?? data.documents[name] ?? '';
     const chunks = text.split(/(?=^## )/m);
     let intro = chunks.shift() || '';
@@ -1962,6 +2070,17 @@
       }
       head.append(actions);
       reviewBar.append(head);
+      // After the prototype is confirmed the next step is the technical design; say so here instead of leaving it to be found.
+      if (released || releases.length) {
+        const apis = project.apis || [];
+        const next = element('div', null, 'prototype-next-step' + (apis.length ? ' done' : ''));
+        const text = element('div');
+        text.append(element('strong', '下一步：整理技术设计'), element('span', apis.length ? '已有 ' + apis.length + ' 个接口草案' : '还没有接口草案', 'prototype-review-note'));
+        next.append(element('span', apis.length ? '✓' : '', 'check-mark'), text);
+        if (apis.length) { const view = element('button', '查看接口', 'button ghost small'); view.type = 'button'; view.addEventListener('click', () => { technicalTab = 'api'; navigate('technical'); }); next.append(view); }
+        else next.append(techDesignButton(false));
+        reviewBar.append(next);
+      }
       // The place just picked in the prototype, waiting for what should change there.
       const draftPage = prototypeDraft && pages.find(page => page.page_id === prototypeDraft.page_id);
       if (draftPage) {
@@ -2096,9 +2215,9 @@
   // Fields of one business entity, shared by the Schema Canvas view and the plain fallback.
   function entityDetail(entity, links, entitiesById) {
     const key = entity.entity_id || entity.name;
-    const detail = panel((entity.name || key) + ' 的字段', 'documents');
+    const detail = panel(entity.name || key, 'database');
     detail.classList.add('entity-detail'); detail.dataset.entityId = key;
-    if (entity.description) detail.append(element('p', entity.description, 'material-metadata'));
+    if (entity.name && entity.name !== key) detail.append(element('p', key, 'entity-table-name'));
     if (Array.isArray(entity.fields) && entity.fields.length) {
       const scroll = element('div', null, 'data-table-scroll');
       const table = element('table', null, 'data-table');
@@ -2111,21 +2230,38 @@
       for (const field of entity.fields) {
         const row = body.insertRow();
         const nameCell = row.insertCell();
+        nameCell.append(element('code', field.name || field.field_id || '', 'field-name'));
         if (field.label) nameCell.append(element('span', field.label, 'field-label'));
-        nameCell.append(element('code', field.name || field.field_id || ''));
         row.insertCell().textContent = typeLabel(field.type);
         if (explained) row.insertCell().textContent = note(field) || '待补充';
       }
       scroll.append(table); detail.append(scroll);
     } else detail.append(empty('实体字段待确认'));
+    // Relations read as a sentence (每个原话片段属于一个会议), with the cardinality, kind and joining columns underneath.
     const nearby = links.filter(link => link.from === key || link.to === key);
     if (nearby.length) {
+      const section = element('section', null, 'entity-section'); section.append(element('h3', '关系'));
       const list = element('ul', null, 'entity-relations');
-      for (const link of nearby) list.append(element('li', (entitiesById.get(link.from)?.name || link.from) + ' → ' + (entitiesById.get(link.to)?.name || link.to) + ' · ' + (link.cardinality || '关系待确认') + (link.label ? ' · ' + link.label : '')));
-      detail.append(list);
+      const nameOf = id => entitiesById.get(id)?.name || id;
+      for (const link of nearby) {
+        const from = nameOf(link.from), to = nameOf(link.to);
+        const sentence = {'N:1': `每个${from}属于一个${to}`, '1:N': `每个${from}有多个${to}`, '1:1': `每个${from}对应一个${to}`, 'N:N': `${from}与${to}多对多`, 'M:N': `${from}与${to}多对多`}[String(link.cardinality || '').toUpperCase()] || `${from} → ${to}`;
+        const label = String(link.label || '').replace(/[（(]建模建议[）)]/g, '').trim();
+        const columns = link.from_field && link.to_field ? `${link.from}.${link.from_field} → ${link.to}.${link.to_field}` : '';
+        const row = element('li');
+        row.append(element('span', sentence + (label && !sentence.includes(label) ? '（' + label + '）' : ''), 'relation-sentence'));
+        row.append(element('span', [link.cardinality, link.kind === 'foreign_key' ? '外键' : '逻辑关系', columns].filter(Boolean).join(' · '), 'relation-meta'));
+        list.append(row);
+      }
+      section.append(list); detail.append(section);
     }
     const reqs = requirements.filter(req => entity.requirement_ids?.includes(req.requirement_id));
-    if (reqs.length) { const used = element('p', '相关需求：', 'inline-note entity-reqs'); reqs.forEach(req => used.append(requirementLink(req))); detail.append(used); }
+    if (reqs.length) {
+      const section = element('section', null, 'entity-section'); section.append(element('h3', '相关需求'));
+      const list = element('ul', null, 'entity-reqs');
+      for (const req of reqs) { const row = element('li'); row.append(element('code', req.requirement_id), requirementLink(req)); list.append(row); }
+      section.append(list); detail.append(section);
+    }
     return detail;
   }
   function database() {
@@ -2179,20 +2315,21 @@
     if (!entities.length) { content.append(empty('业务数据模型待整理')); return; }
     const current = entitiesById.get(selectedEntity) || entities[0];
     selectedEntity = identity(current);
-    // Fallback without Schema Canvas: entity cards on top, the selected entity's fields below.
+    // Fallback without Schema Canvas: the built-in diagram (same style as the architecture), the selected entity's fields below.
     const map = panel('业务实体', 'database');
     map.classList.add('entity-map');
-    const grid = element('div', null, 'entity-cards'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '选择业务实体');
-    for (const entity of entities.filter(matches)) {
-      const key = identity(entity);
-      const related = links.filter(link => link.from === key || link.to === key).length;
-      const card = element('button', null, 'entity-card'); card.type = 'button';
-      card.setAttribute('aria-pressed', String(entity === current));
-      card.append(element('strong', entity.name || key), element('span', (entity.fields?.length || 0) + ' 个字段 · ' + related + ' 个关系'));
-      card.addEventListener('click', () => { selectedEntity = key; render(); content.querySelector('.entity-card[aria-pressed="true"]')?.focus(); });
-      grid.append(card);
-    }
-    map.append(grid);
+    const shown = entities.filter(matches);
+    const keys = new Set(shown.map(identity));
+    const edges = links.filter(link => keys.has(link.from) && keys.has(link.to)).map(link => ({from: link.from, to: link.to, label: link.cardinality}));
+    const {rank, columns} = rankColumns(shown.map(identity), edges);
+    const domains = new Map();
+    shown.forEach(entity => { const key = entity.domain || 'business'; if (!domains.has(key)) domains.set(key, {name: entity.domain_label || (key === 'business' ? '业务数据' : key), ids: []}); domains.get(key).ids.push(identity(entity)); });
+    const diagram = boxDiagram({label: '数据模型：业务实体与关系', columns, links: edges,
+      groups: [...domains.values()].map(group => ({name: group.name + ' · ' + group.ids.length + ' 张表', ids: group.ids})),
+      nodes: shown.map(entity => ({id: identity(entity), column: rank.get(identity(entity)), title: entity.name || identity(entity), caption: [entity.name && entity.name !== identity(entity) && identity(entity), (entity.fields?.length || 0) + ' 个字段'].filter(Boolean).join(' · ')})),
+      onSelect: key => { selectedEntity = key; render(); content.querySelector('.entity-map .diagram-node[aria-pressed="true"]')?.focus(); }});
+    diagram.select(identity(current));
+    map.append(diagram.node);
     content.append(map, entityDetail(current, links, entitiesById));
   }
   // Technical design is drawn from the prototype: pages, APIs and components index each other by page_ids.
@@ -2221,7 +2358,13 @@
   function typeLabel(value) { return value ? typeLabels[String(value).trim().toLowerCase()] || value : '待确认'; }
   function api() {
     const apis = (project.apis || []).filter(matches);
-    if (!apis.length) { content.append(empty('暂无接口设计：本次分析没有整理接口草案。需要时让 Skill 按已确认需求补充 apis，并标为草案')); return; }
+    if (!apis.length) {
+      if ((project.apis || []).length) { content.append(empty('没有匹配的接口，可调整搜索词')); return; }
+      const box = element('div', null, 'workbench-empty api-empty');
+      box.append(element('p', '接口在原型确认后整理，当前版本还没有接口草案。'), techDesignButton());
+      content.append(box);
+      return;
+    }
     const list = element('section', null, 'panel api-list'); list.setAttribute('aria-label', '接口列表');
     const head = element('div', null, 'api-head');
     for (const label of ['方法', '路径', '用途', '状态']) head.append(element('span', label));
@@ -2266,33 +2409,34 @@
       content.append(card); return;
     }
     if (!serverState) { card.append(element('p', '当前为只读分享版，打包请在本机工作台中进行。', 'inline-note')); content.append(card); return; }
+    // One state, one action: before a package exists a single button confirms this version and builds it;
+    // afterwards the card is just the package with preview and download.
     const confirmed = new Set((serverState.review.decisions || []).filter(item => item.review_stage === 'release' && item.outcome === 'confirmed').map(item => item.target));
-    const allConfirmed = files.every(file => confirmed.has(file.path));
-    card.append(element('p', '1. 打开原型核对一遍，确认这一版可以给客户看；2. 生成交付包，可预览或下载 ZIP 发给客户。', 'inline-note'));
-    const steps = element('div', null, 'document-actions delivery-steps');
-    const confirm = iconLabel(element('button', allConfirmed ? '已确认可对外' : '确认可以给客户看', 'button small'), 'decided'); confirm.type = 'button';
-    confirm.disabled = allConfirmed || workflowBusy;
-    confirm.addEventListener('click', () => workflowAction(async () => {
-      for (const file of files) if (!confirmed.has(file.path)) {
-        const result = await localRequest('/api/review', {method: 'POST', body: JSON.stringify({revision: serverState.review.revision, review_stage: 'release', target: file.path, outcome: 'confirmed', comment: '', reviewer: ''})});
-        serverState.review = result.review;
-      }
-      return {message: '已确认，可以生成交付包'};
-    }));
-    const build = iconLabel(element('button', '生成交付包', 'button primary small'), 'package'); build.type = 'button';
-    build.disabled = !allConfirmed || workflowBusy;
-    build.addEventListener('click', () => workflowAction(() => localRequest('/api/release', {method: 'POST', body: JSON.stringify({files: files.map(file => file.path), revision: serverState.review.revision})})));
-    steps.append(fileLink(files[0].path, '打开原型'), confirm, build);
-    card.append(steps);
-    if (workflowMessage) card.append(element('p', workflowMessage, 'inline-note'));
-    for (const release of serverState.releases || []) {
-      const row = element('div', null, 'intake-row');
-      const info = element('div', null, 'intake-row-info'); info.append(element('strong', release.artifact_version + ' 交付包'), element('span', '只含原型，不含内部资料'));
-      const actions = element('div', null, 'intake-row-actions');
+    const releases = (serverState.releases || []).filter(item => item.artifact_version === project.artifact_version);
+    const release = releases.at(-1);
+    const row = element('div', null, 'delivery-row');
+    const info = element('div', null, 'delivery-info');
+    const actions = element('div', null, 'document-actions');
+    if (release) {
+      info.append(element('strong', project.artifact_version + ' 交付包已生成'), element('span', '只含原型，不含内部资料', 'inline-note'));
       const preview = iconLabel(element('a', '预览', 'button small'), 'external'); preview.href = '/customer/' + release.release_id + '/index.html'; preview.target = '_blank'; preview.rel = 'noopener';
-      const download = iconLabel(element('a', '下载 ZIP', 'button small'), 'download'); download.href = '/api/releases/' + release.release_id + '/package'; download.download = project.project_id + '-' + release.artifact_version + '.zip';
-      actions.append(preview, download); row.append(info, actions); card.append(row);
+      const download = iconLabel(element('a', '下载 ZIP', 'button primary small'), 'download'); download.href = '/api/releases/' + release.release_id + '/package'; download.download = project.project_id + '-' + release.artifact_version + '.zip';
+      actions.append(preview, download);
+    } else {
+      info.append(element('strong', '把 ' + project.artifact_version + ' 的原型打包给客户'), element('span', '先打开原型核对一遍，确认后生成交付包', 'inline-note'));
+      const build = iconLabel(element('button', '确认并生成交付包', 'button primary small'), 'package'); build.type = 'button';
+      build.disabled = workflowBusy;
+      build.addEventListener('click', () => workflowAction(async () => {
+        for (const file of files) if (!confirmed.has(file.path)) {
+          const result = await localRequest('/api/review', {method: 'POST', body: JSON.stringify({revision: serverState.review.revision, review_stage: 'release', target: file.path, outcome: 'confirmed', comment: '', reviewer: ''})});
+          serverState.review = result.review;
+        }
+        return localRequest('/api/release', {method: 'POST', body: JSON.stringify({files: files.map(file => file.path), revision: serverState.review.revision})});
+      }));
+      actions.append(fileLink(files[0].path, '打开原型'), build);
     }
+    row.append(info, actions); card.append(row);
+    if (workflowMessage) card.append(element('p', workflowMessage, 'inline-note'));
     content.append(card);
   }
   function customerReview() {
@@ -2459,13 +2603,16 @@
       if (entries.length) {
         const card = panel('评审意见', 'review');
         card.classList.add('review-log');
+        // One line per note: what it is about, the verdict in plain coloured text, the time on the right.
+        // Pending notes are counted once at the top instead of tagging every row.
+        const waiting = entries.filter(record => pending.has(JSON.stringify(record))).length;
+        if (waiting) card.append(element('p', waiting + ' 条待生效，生成新版本后才算数', 'review-log-note'));
         const list = element('ul', null, 'review-log-list');
         for (const record of entries) {
           const item = element('li', null, 'review-entry'); item.dataset.outcome = record.outcome;
           const {name, outcome, comment} = reviewSubject(record);
           const head = element('div', null, 'review-entry-head');
           head.append(element('strong', name), element('span', outcome, 'review-decision'));
-          if (pending.has(JSON.stringify(record))) { const tag = element('span', '待生效', 'review-pending'); tag.title = '生成新版本后生效'; head.append(tag); }
           const when = record.decided_at || record.created_at || record.created;
           if (when) head.append(element('time', shortTime(when), 'review-time'));
           item.append(head);
@@ -2473,8 +2620,12 @@
           list.append(item);
         }
         card.append(list); content.append(card);
+      } else {
+        // The notes card always sits under the version history, so where notes will appear is never a guess.
+        const card = panel('评审意见', 'review'); card.classList.add('review-log');
+        card.append(element('p', '还没有评审意见。在「功能需求」里给需求下结论，或在「原型预览」里提修改意见后，会记在这里。', 'inline-note'));
+        content.append(card);
       }
-      if (!seen.size && !changes.length && !conflicts.length && !(data.history || []).length) content.append(empty('还没有评审记录。在「功能需求」里对需求给出结论或修改后，会记在这里'));
       return;
     }
   }
@@ -2492,7 +2643,7 @@
     if (target.startsWith('prototype/')) {
       const id = target.split('#')[1];
       const page = (project.prototype_design?.pages || []).find(item => item.page_id === id);
-      return {name: '原型 · ' + (page?.name || id || '整体'), outcome: record.outcome === 'needs_changes' ? '这页要改' : labels[record.outcome] || record.outcome, comment: record.comment};
+      return {name: page?.name ? '原型 · ' + page.name : '原型', outcome: record.outcome === 'needs_changes' ? '这页要改' : labels[record.outcome] || record.outcome, comment: record.comment};
     }
     const req = requirements.find(item => item.requirement_id === target);
     return {name: req?.title || nfrTitle(target) || target || '评审意见', outcome: labels[record.outcome] || record.outcome, comment: record.comment};
@@ -2504,7 +2655,6 @@
     if (!history.length) return;
     const card = panel('版本记录', 'history');
     card.classList.add('version-history');
-    const outcomes = {confirmed: '确认', needs_changes: '需要修改', parked: '暂缓'};
     const capabilities = {architecture: '技术架构', modules: '业务模块', erd: '数据模型', workflow: '流程图', prototype: '原型'};
     const documents = {'proposal.md': '方案文档', 'prd.md': 'PRD'};
     const name = item => {
@@ -2529,30 +2679,29 @@
         document: '修改' + (documents[entry.document] || entry.document || '文档'),
       }[entry.kind] || entry.kind;
       const head = element('div', null, 'version-timeline-head');
-      head.append(element('strong', title));
+      // Left: what happened and which version it made; right: when, and the way into a past version.
+      head.append(element('strong', title), element('code', entry.version, 'version-name'));
       if (entry.version === project.artifact_version) head.append(element('span', '当前', 'version-current'));
       const meta = element('span', null, 'version-timeline-meta');
-      meta.append(element('code', entry.version), element('span', shortTime(entry.created)));
+      meta.append(element('span', shortTime(entry.created), 'version-time'));
+      // Past versions open read-only in a new tab; only the local service can serve them, so the link needs it.
+      const folder = entry.task_id || serverState?.tasks?.find(task => task.version === entry.version && task.status === 'completed')?.id;
+      if (serverState && !readOnly && folder && entry.version !== project.artifact_version) {
+        const open = iconLabel(element('a', '打开这一版', 'source-link version-open'), 'external');
+        open.href = '/versions/' + encodeURIComponent(folder) + '/workbench/index.html?readonly#review'; open.target = '_blank'; open.rel = 'noopener';
+        meta.prepend(open);
+      }
       head.append(meta);
       item.append(head);
       const facts = [];
       if (entry.kind !== 'generation' && fresh.length) facts.push('生成' + fresh.join('、'));
       if (failed.length) facts.push(failed.join('、') + '生成失败');
       if (entry.conflicts) facts.push(entry.conflicts + ' 处需核对');
+      facts.push(...(entry.notices || []));
       // The baseline is only worth saying when it is not simply the entry below.
       const previous = history[history.indexOf(entry) + 1];
       if (entry.baseline_version && previous && previous.version !== entry.baseline_version) facts.push('基于 ' + entry.baseline_version);
       if (facts.length) item.append(element('p', facts.join(' · '), 'version-timeline-facts'));
-      if (decisions.length) {
-        const rows = element('ul', null, 'version-timeline-decisions');
-        for (const decision of decisions) {
-          const req = requirements.find(r => r.requirement_id === decision.target) || (project.nfrs || []).find(n => n.nfr_id === decision.target);
-          const row = element('li');
-          row.append(element('span', outcomes[decision.outcome] || decision.outcome, 'decision-outcome outcome-' + decision.outcome), element('span', (req?.title || decision.target) + (decision.comment ? '：' + decision.comment : '')));
-          rows.append(row);
-        }
-        item.append(rows);
-      }
       list.append(item);
     });
     card.append(list);
@@ -2606,8 +2755,12 @@
   }
 
   function render() {
-    moduleFrame = null; selectDiagramModule = null;
+    moduleFrame = null; selectDiagramModule = null; selectBuiltinModule = null;
     content.replaceChildren();
+    if (readOnly) {
+      const note = element('p', '正在查看历史版本 ' + project.artifact_version + '（只读），评审和修改请回到当前版本的工作台。', 'readonly-note');
+      content.append(note);
+    }
     const title = document.getElementById('page-title');
     title.textContent = views[active];
     iconLabel(title, active);
@@ -2803,7 +2956,7 @@
   });
   window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
   navigate(location.hash.slice(1));
-  if (location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  if (!readOnly && location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
     refreshLocal().then(render).catch(error => { intakeMessage = error.message; });
   }
 })();

@@ -104,6 +104,31 @@ class PrototypeDesignChecks(unittest.TestCase):
         project['prototype_design']['pages'][0]['css'] = '.svc-x{display:grid;grid-template-columns:repeat(3,1fr)}'
         self.assertRejected(project, 'without an @media rule for narrow screens')
 
+    def test_navigation_order_follows_rules(self):
+        from prototype_design import page_order_problems
+        pages = lambda *specs: [dict(zip(('page_id', 'module_id', 'pattern', 'nav'), spec)) for spec in specs]
+        self.assertEqual(page_order_problems(pages(('home', 'a', 'overview', True), ('list', 'b', 'list', True)), 'home', {'a': {}, 'b': {}}), [])
+        self.assertIn('put the start page home first', page_order_problems(pages(('list', 'b', 'list', True), ('home', 'a', 'overview', True)), 'home', {'a': {}, 'b': {}})[0])
+        split = page_order_problems(pages(('home', None, 'overview', True), ('x', 'a', 'list', True), ('y', 'b', 'list', True), ('z', 'a', 'list', True)), 'home', {'a': {}, 'b': {}})
+        self.assertIn('splits module a', split[0])
+        self.assertIn('settings pages go last', page_order_problems(pages(('home', None, 'overview', True), ('cfg', None, 'settings', True), ('list', None, 'list', True)), 'home', {})[0])
+        self.assertIn('set nav false', page_order_problems(pages(('home', None, 'overview', True), ('one', None, 'detail', True)), 'home', {})[0])
+
+    def test_start_page_comes_first_in_navigation(self):
+        project = confirmed_project()
+        project['prototype_design']['start_page_id'] = 'create'
+        self.assertRejected(project, 'put the start page create first')
+
+    def test_page_head_is_required_and_kept_short(self):
+        project = confirmed_project()
+        page = project['prototype_design']['pages'][1]
+        page['markup'] = page['markup'].replace('<header class="ui-page-head"><h1 class="ui-title">新建工单</h1></header>', '<h1 class="ui-title">新建工单</h1>')
+        self.assertRejected(project, 'needs a <header class="ui-page-head">')
+        project = confirmed_project()
+        page = project['prototype_design']['pages'][1]
+        page['markup'] = page['markup'].replace('<h1 class="ui-title">新建工单</h1></header>', '<h1 class="ui-title">新建工单</h1><p>客服接到电话后在这里登记工单，填写主题、联系人和电话，提交后进入待处理列表等待主管指派。</p></header>')
+        self.assertRejected(project, 'page head explains in sentences')
+
     def test_pages_follow_solution_modules(self):
         project = confirmed_project()
         project['modules'] = [{'module_id': 'desk', 'name': '工单处理', 'requirement_ids': ['REQ-001', 'REQ-002', 'REQ-004']},
@@ -292,6 +317,8 @@ class DesignedPrototypeEndToEnd(unittest.TestCase):
             history = json.loads((result['v3'] / 'history.json').read_text())
             self.assertEqual([entry['kind'] for entry in history], ['analysis', 'review', 'generation'])
             self.assertEqual([entry['version'] for entry in history], ['v1', 'v2', 'v3'])
+            # Each entry names its version folder so the workbench can open past versions.
+            self.assertEqual([entry['task_id'] for entry in history], [path.name for path in (result['v1'], result['v2'], result['v3'])])
             self.assertEqual(len(history[1]['decisions']), 11)
             self.assertEqual({item['outcome'] for item in history[1]['decisions']}, {'confirmed'})
             self.assertEqual(history[2]['generated'], [{'capability': 'prototype', 'status': 'success'}])

@@ -154,6 +154,14 @@ async function settle() {
   assert.equal(document.querySelector('.meeting-evidence'), null);
   assert.equal(document.activeElement.dataset.sourceRef, timedSource.source_id);
   navigate('modules');
+  button('业务模块').click();
+  assert(document.querySelector('.module-map, .module-surface .diagram-node'), 'module map is drawn with or without Archify');
+  assert.doesNotMatch(document.getElementById('page-content').textContent, /模块图待生成/);
+  if (!document.querySelector('.module-map')) {
+    document.querySelector('.module-surface .diagram-node').dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
+    assert.equal(document.querySelectorAll('.module-surface .diagram-node[aria-pressed="true"]').length, 1);
+  }
+  button('需求列表').click();
   const feedback = document.querySelector('.requirement-feedback');
   assert.match(feedback.textContent, /电话必填吗？.*选填.*有回访需求时才必填.*客服主管/);
   assert.equal(feedback.querySelector('a').getAttribute('href'), '/api/jobs/' + jobId + '/original');
@@ -194,7 +202,7 @@ async function settle() {
   assert.match(document.getElementById('page-content').textContent, /合成评审：需要核对验收/);
   const logged = document.querySelector('.review-log .review-entry');
   assert.equal(logged.querySelector('strong').textContent, payload.project.requirements[0].title, 'review notes name the requirement, not its ID');
-  assert(logged.querySelector('.review-pending'), 'a saved note not yet applied is marked 待生效');
+  assert.match(document.querySelector('.review-log-note').textContent, /1 条待生效/, 'saved notes not yet applied are counted once as 待生效');
   navigate('modules');
   assert(document.querySelector('.review-pending-bar'), 'pending verdicts and edits shown on the requirement page');
   assert.match(document.querySelector('.requirement-identity .status-tag').textContent, /需修改（待生效）/, 'saved verdict shows right away as pending');

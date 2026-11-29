@@ -33,7 +33,7 @@ metadata:
 1. 读取输入、项目标识与已有基线，保留可定位的来源。设备接入和音频转写按宿主中实际可用的能力执行。
 2. 读取已关联的前情资料。关联不明时记录疑问，先完成已有依据的部分。
 3. 整理会议事实与需求画像八要素，形成稳定 REQ ID、原话引用、约束、疑问和冲突。每条需求同时起草验收标准（正常路径，涉及输入、权限或外部依赖时补空数据、无权限和失败），会上没说过的也写成可核对的草稿，不留空；同时从原话整理非功能需求（NFR）草稿。
-4. 按业务需要建模角色、流程、实体、字段、关系和状态，将结果存入共享项目数据。实体和字段的标识用英文，另写中文名（实体 name、字段 label），每个字段写一句说明（description），见 [项目数据](references/project-data.md#业务数据模型)。
+4. 按业务需要建模角色、流程、实体、字段、关系和状态，将结果存入共享项目数据。实体和字段用英文表名、字段名（与数据库一致），另写中文名（实体 name、字段 label），每个字段写一句说明（description），见 [项目数据](references/project-data.md#业务数据模型)。
 5. 生成方案、PRD 草稿与内部 HTML 工作台框架，集中展示待确认问题与影响。
 6. 负责人在工作台「功能需求」逐条确认需求（连同它的验收标准）和「非功能需求」组里的 NFR；不对的点「需要修改」或直接修改内容。
 7. 按 [原型设计与生成](references/prototype.md) 生成原型，依据「功能需求」和「方案文档」，分四段：需求（已确认 FR 与 NFR）→ 模块与信息架构（按方案的业务模块组织导航和页面）→ UI 规范（判断原型形态，需求里看不出来或有多种可能时先问用户；再用 UI/UX Pro Max 按产品类型制定设计规范，经用户确认）→ 页面实现（只用统一组件和设计变量），写入 prototype_design，经脚本检查覆盖关系、模块归属和样式后生成可交互原型。
@@ -79,7 +79,7 @@ metadata:
 
 ### 文件清单
 - `project.json`、`sources.jsonl`、`proposal.md`、`prd.md`（按 `assets/document-templates.md` 的方案 7 章、PRD 9 章）、`workbench/index.html`（七页固定为总览、会议素材、功能需求、方案文档、原型预览、技术设计、评审记录）、`review.json`、`diff.json`、`generation.json`、`history.json`、`manifest.json`。
-- 有已确认需求时才有 `prototype/index.html`；有 Archify / Schema Canvas 产物时才有 `diagrams/*.html`、`data-model/index.html`，缺失时在 `generation.json` 记 `failed` 并保留原因，不得记为 `success`；工作台用内置画法显示技术架构和数据模型，模块图显示“模块图待生成”，向用户说明装上依赖后可生成正式图。
+- 有已确认需求时才有 `prototype/index.html`；有 Archify / Schema Canvas 产物时才有 `diagrams/*.html`、`data-model/index.html`，缺失时在 `generation.json` 记 `failed` 并保留原因，不得记为 `success`；工作台用内置画法显示技术架构、业务模块、业务流程和数据模型（同一种方框连线样式），向用户说明装上依赖后可生成正式图。
 
 ### P0 必填（缺了原型整单不出）
 原型生成前先做前置物检查，缺什么先报缺什么，不要直接调 `prototype_design.py` 等它报错：
@@ -88,6 +88,7 @@ metadata:
 - `prototype_design.pages`：至少一页；每页有 `page_id`（小写字母、数字、连字符）、`name`、`purpose`、`requirement_ids`、`nfr_ids`、`states`、`markup`。项目有 `modules` 时，每页的 `module_id` 必填且属于该模块，页内需求必须属于该模块（或不属于任何模块）。
 - 覆盖闭环：每条已确认且未取消的 FR，要么在某页的 `requirement_ids` 里，要么在 `excluded_requirements` 里（`requirement_id` + `reason`）；每条已确认的 NFR，要么在某页/全局 `nfr_ids` 里并标 `prototype_treatment.kind` 为 `shown`，要么标 `not_applicable`；两种都要在 `prototype_treatment.note` 写一句说明（怎么体现或为什么不适用）。
 - 标注闭环：页内实现某条 FR 的元素写 `data-req="REQ-001"`，体现 NFR 的元素写 `data-nfr="NFR-001"`，声明的状态都要有对应 `data-state` 元素（`empty` / `loading` / `error` / `denied` / `success`）。未声明的编号不得出现在元素上。
+- 页面规则（见 references/prototype.md「页面规则」）：起始页排第一、同模块页面相邻、详情页 `nav: false`、设置页最后；每页写 `pattern` 套固定骨架；页头只放标题和操作，不写长说明；生成后在 1280／820／390 宽度检查无横向滚动。
 - `prototype_design.py` 的检查是全有或全无：任一 `require()` 不通过即退出、整个原型不生成。修好报错指出的字段后重新运行，不要猜一个近似值蒙混过关。
 
 ### P1 可选（缺了标待补充，不阻塞）
