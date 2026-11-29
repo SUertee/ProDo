@@ -2604,7 +2604,6 @@
     if (!history.length) return;
     const card = panel('版本记录', 'history');
     card.classList.add('version-history');
-    const outcomes = {confirmed: '确认', needs_changes: '需要修改', parked: '暂缓'};
     const capabilities = {architecture: '技术架构', modules: '业务模块', erd: '数据模型', workflow: '流程图', prototype: '原型'};
     const documents = {'proposal.md': '方案文档', 'prd.md': 'PRD'};
     const name = item => {
@@ -2629,16 +2628,17 @@
         document: '修改' + (documents[entry.document] || entry.document || '文档'),
       }[entry.kind] || entry.kind;
       const head = element('div', null, 'version-timeline-head');
-      head.append(element('strong', title));
+      // Left: what happened and which version it made; right: when, and the way into a past version.
+      head.append(element('strong', title), element('code', entry.version, 'version-name'));
       if (entry.version === project.artifact_version) head.append(element('span', '当前', 'version-current'));
       const meta = element('span', null, 'version-timeline-meta');
-      meta.append(element('code', entry.version), element('span', shortTime(entry.created)));
+      meta.append(element('span', shortTime(entry.created), 'version-time'));
       // Past versions open read-only in a new tab; only the local service can serve them, so the link needs it.
       const folder = entry.task_id || serverState?.tasks?.find(task => task.version === entry.version && task.status === 'completed')?.id;
       if (serverState && !readOnly && folder && entry.version !== project.artifact_version) {
         const open = iconLabel(element('a', '打开这一版', 'source-link version-open'), 'external');
         open.href = '/versions/' + encodeURIComponent(folder) + '/workbench/index.html?readonly#review'; open.target = '_blank'; open.rel = 'noopener';
-        meta.append(open);
+        meta.prepend(open);
       }
       head.append(meta);
       item.append(head);
@@ -2650,16 +2650,6 @@
       const previous = history[history.indexOf(entry) + 1];
       if (entry.baseline_version && previous && previous.version !== entry.baseline_version) facts.push('基于 ' + entry.baseline_version);
       if (facts.length) item.append(element('p', facts.join(' · '), 'version-timeline-facts'));
-      if (decisions.length) {
-        const rows = element('ul', null, 'version-timeline-decisions');
-        for (const decision of decisions) {
-          const req = requirements.find(r => r.requirement_id === decision.target) || (project.nfrs || []).find(n => n.nfr_id === decision.target);
-          const row = element('li');
-          row.append(element('span', outcomes[decision.outcome] || decision.outcome, 'decision-outcome outcome-' + decision.outcome), element('span', (req?.title || decision.target) + (decision.comment ? '：' + decision.comment : '')));
-          rows.append(row);
-        }
-        item.append(rows);
-      }
       list.append(item);
     });
     card.append(list);
