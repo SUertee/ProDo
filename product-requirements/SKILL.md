@@ -11,8 +11,6 @@ metadata:
 
 # 产品需求落地 Skill
 
-> **版本**: v0.3.1
-
 以录音为核心输入，结合客户背景与历史项目形成项目定义。先生成内部讨论材料，经确认后再生成客户原型。
 
 文中命令写作 `python3`；Windows 上没有 `python3` 时改用 `python` 或 `py -3`，路径分隔符按系统处理。
@@ -81,14 +79,14 @@ metadata:
 
 ### 文件清单
 - `project.json`、`sources.jsonl`、`proposal.md`、`prd.md`（按 `assets/document-templates.md` 的方案 7 章、PRD 9 章）、`workbench/index.html`（七页固定为总览、会议素材、功能需求、方案文档、原型预览、技术设计、评审记录）、`review.json`、`diff.json`、`generation.json`、`history.json`、`manifest.json`。
-- 有已确认需求时才有 `prototype/index.html`；有 Archify / Schema Canvas 产物时才有 `diagrams/*.html`、`data-model/index.html`，缺失时在 `generation.json` 记 `failed` 并在工作台显示“待补充（缺依赖）”，内置简易图示只是占位预览，不是已生成的图，不得冒充成功。
+- 有已确认需求时才有 `prototype/index.html`；有 Archify / Schema Canvas 产物时才有 `diagrams/*.html`、`data-model/index.html`，缺失时在 `generation.json` 记 `failed` 并保留原因，不得记为 `success`；工作台用内置画法显示技术架构和数据模型，模块图显示“模块图待生成”，向用户说明装上依赖后可生成正式图。
 
 ### P0 必填（缺了原型整单不出）
 原型生成前先做前置物检查，缺什么先报缺什么，不要直接调 `prototype_design.py` 等它报错：
-- 每条进原型的 FR：`review_status` 为 `confirmed`，有非空 `acceptance_criteria`，有 `source_refs`。
+- 每条进原型的 FR：`review_status` 为 `confirmed`，有非空 `acceptance_criteria`；`source_refs` 引用已有来源，`evidence_type` 不是 `unknown` 时不能为空。
 - `prototype_design.positioning`：`archetype` 取 `workspace` / `dashboard` / `mobile_app` / `chat` / `website` / `flow` 之一；`product_type` 与 `main_flow` 非空；`target_devices` 为 `desktop` / `tablet` / `mobile` 的非空数组。
 - `prototype_design.pages`：至少一页；每页有 `page_id`（小写字母、数字、连字符）、`name`、`purpose`、`requirement_ids`、`nfr_ids`、`states`、`markup`。项目有 `modules` 时，每页的 `module_id` 必填且属于该模块，页内需求必须属于该模块（或不属于任何模块）。
-- 覆盖闭环：每条已确认且未取消的 FR，要么在某页的 `requirement_ids` 里，要么在 `excluded_requirements` 里（`requirement_id` + `reason`）；每条已确认的 NFR，要么在某页/全局 `nfr_ids` 里并标 `prototype_treatment.kind` 为 `shown`，要么标 `not_applicable` 并写原因。
+- 覆盖闭环：每条已确认且未取消的 FR，要么在某页的 `requirement_ids` 里，要么在 `excluded_requirements` 里（`requirement_id` + `reason`）；每条已确认的 NFR，要么在某页/全局 `nfr_ids` 里并标 `prototype_treatment.kind` 为 `shown`，要么标 `not_applicable`；两种都要在 `prototype_treatment.note` 写一句说明（怎么体现或为什么不适用）。
 - 标注闭环：页内实现某条 FR 的元素写 `data-req="REQ-001"`，体现 NFR 的元素写 `data-nfr="NFR-001"`，声明的状态都要有对应 `data-state` 元素（`empty` / `loading` / `error` / `denied` / `success`）。未声明的编号不得出现在元素上。
 - `prototype_design.py` 的检查是全有或全无：任一 `require()` 不通过即退出、整个原型不生成。修好报错指出的字段后重新运行，不要猜一个近似值蒙混过关。
 
@@ -102,8 +100,3 @@ metadata:
 ## 输出
 
 先给项目工作台与已生成文件的可用入口，再简述待确认问题、版本变化及真实失败环节。将详细生成与检查信息存入 manifest.json。客户发布按用户选定的内容与版本执行。
-
-## 版本历史
-
-- **v0.3.1** - 修复跨模型输出缺失：补 SKILL.md 交付清单与 prototype_design P0/P1 分级，修两处断链，缺依赖时显式记 failed 而非冒充成功，两项回归在 Archify 缺失时跳过而非失败。
-- **v0.3.0** - 原型按「功能需求 → 方案模块 → UI 规范 → 页面实现」构建，页面标所属模块，样式只能用设计变量；用 UI/UX Pro Max 为每个项目定设计规范；技术设计按原型页面整理，原型页、接口、架构构件互相索引。
