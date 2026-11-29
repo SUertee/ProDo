@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | Skill 与工程基础 | 已有执行规则、模板、内置 UI 规范、文本标准化与依赖定位，相关脚本已做本地检查 | [实际功能](../features/README.md) |
 | 文本到完整成果 | 已实现分析任务、文档／工作台、评审应用、流程图、ERD、表单／列表原型及反馈版本，合成演练通过 | [模块拆分](../architecture/modules.md) |
-| ASR 与后台任务 | 目录监听、显式妙记轮询、ASR／分析命令适配与恢复已实现，真实服务质量与宿主调用待验证 | [输入约定](../../product-requirements/references/ingestion.md) |
-| 录音豆跨端接入 | 已核对公开参考能力，团队设备及自动传输方式待实测 | [输入约定](../../product-requirements/references/ingestion.md) |
-| 客户版本与竞赛发布 | 已实现版本绑定的最终复核、客户包与范围检查，公网部署和比赛宿主待验证 | [产物合同](../../product-requirements/references/output-contract.md) |
+| ASR 与后台任务 | 目录监听、显式妙记轮询、ASR／分析命令适配与恢复已实现，真实服务质量与宿主调用待验证 | [输入约定](../../prodo/references/ingestion.md) |
+| 录音豆跨端接入 | 已核对公开参考能力，团队设备及自动传输方式待实测 | [输入约定](../../prodo/references/ingestion.md) |
+| 客户版本与竞赛发布 | 已实现版本绑定的最终复核、客户包与范围检查，公网部署和比赛宿主待验证 | [产物合同](../../prodo/references/output-contract.md) |
 
 模块行为与限制统一维护在 features 和对应源码，阶段记录引用实际验证结果。失败与未验证项保持具体说明。
 
@@ -218,7 +218,7 @@
 - 新增 `prototype_design`：项目定位、角色、页面、示例数据和页面内容由主 Skill 设计。`scripts/prototype_design.py` 检查 FR／NFR 确认状态、需求覆盖或排除原因、NFR 体现或不适用原因、页面标注、跳转、状态、角色和外部资源，通过后装入 `assets/prototype-shell.html`，覆盖报告写入 generation.json。未提供设计稿时沿用表单／列表生成器。
 - 原型外壳提供角色切换、按角色过滤页面和元素、无权限页、页面状态、跳转传参、提示消息和需求标注。
 - 工作台“原型预览”：无原型时显示生成前清单；有设计原型时按页面对照 FR／NFR，原型内跳转同步对照，支持按目标设备预览和标注高亮。
-- Skill 规范新增 [原型设计与生成](../../product-requirements/references/prototype.md)，SKILL.md、运行流程、数据结构、工作台和需求建模同步。
+- Skill 规范新增 [原型设计与生成](../../prodo/references/prototype.md)，SKILL.md、运行流程、数据结构、工作台和需求建模同步。
 
 ### 验证
 
@@ -236,7 +236,7 @@
 
 - **开发提示词**：每个版本生成 `agent-prompt.md`，把已确认需求、NFR、页面、数据模型、技术架构和待确认问题整理成交给 Coding Agent 的开发任务书，并写明授权边界。工作台“方案文档”新增只读标签，可复制全文。
 - **模糊词检查**：需求的行为、规则、验收以及 NFR 中出现“智能、快速、尽量”等无法验收的词，自动列入待确认。SKILL.md 新增“需求确认前检查”四条：无歧义、冲突标 disputed、验收覆盖异常、本期与不做分开。
-- **可重复打包**：`scripts/package_skill.py` 生成 `dist/product-requirements.zip`，固定时间戳与顺序，内容不变时哈希不变，附逐文件 SHA-256 清单，并检查必备文件。
+- **可重复打包**：`scripts/package_skill.py` 生成 `dist/prodo.zip`，固定时间戳与顺序，内容不变时哈希不变，附逐文件 SHA-256 清单，并检查必备文件。
 - **评测用例**：`evals/cases.json` 12 个场景对应本仓库测试，`evals/run_evals.py` 运行自动层；模型复核层只有题目，需真实模型执行。
 
 未吸收：排期甘特图、汇报 PPT、技术设计文档、JSON Schema 和新增外部 Skill。分别因缺少可靠的日期与人力输入、依赖 Node 与浏览器导出、与现有架构视图重复、与代码校验形成两套规则。
@@ -253,7 +253,7 @@
 
 - 逐字稿标准化识别“名字: ”“说话人 2：”“Speaker 1:”前缀，写入来源的 `speaker`。原文保持不变，引用仍可逐字核对；来源 ID 不变。只有多数段落带前缀时才记录，普通文档里偶尔出现的“注意：”不会被当成说话人。
 - `feishu_connector.py --check` 检查 lark-cli、用户登录和四项妙记权限，区分必需与可选，未通过的项目给出补救命令，不可用时提示改用逐字稿文件导入。
-- 新增 [外部接入](../../product-requirements/references/connectors.md)，SKILL.md 声明必需与可选依赖，飞书导入前先自检。
+- 新增 [外部接入](../../prodo/references/connectors.md)，SKILL.md 声明必需与可选依赖，飞书导入前先自检。
 
 ### 验证
 
@@ -525,3 +525,4 @@
 - 新增（2026-11-29）：接口不会再悄悄缺失。接口页为空时只显示一句说明和「复制整理接口的指令」按钮（点后按钮显示已复制）；原型确认后「原型预览」的评审条多一行「下一步：整理技术设计」，没有接口时带同一按钮，有接口时可直接查看；生成新版本时若原型已确认而 apis 为空，generation.json 记 notices，版本记录同步显示。版本记录改为左侧主题加版本号、右侧时间，去掉评审结论标签。
 - 调整（2026-11-29）：原型改为少文字、多视觉元素。ui.css 新增进度条 `ui-progress`、分段切换 `ui-segmented`、时间线 `ui-timeline` 和行内容 `ui-row-main`／`ui-time`／`ui-mono`／`ui-row-button`／`ui-card-head`、等宽字体变量 `--ui-font-mono`；UI 规范加「少文字」一条：状态、进度、数量用组件表达，页头只放标题和页级操作。外壳把「交互原型 · 示例数据」说明收进侧栏底部的一行小字，页面不超过 6 个时导航不分组，窄屏导航条不再被拉高、步骤条可横向滑动。示例六页按这些组件重做（总览：步骤条 + 指标卡 + 待复核列表；复核：进度条 + 分段结论，选「需要修改」才出现意见框；模块：分段切换 + 可点步骤 + 接口／数据表；版本：变化列表 + 时间线；交付：交付物列表带状态与操作），电脑、窄屏、手机宽度均无横向溢出。
 - 新增（2026-11-29）：原型页面规则写进 prototype.md「页面规则」，并由生成脚本检查。页面顺序：起始页排第一、再按主流程、再查看管理类、设置最后，同模块页面相邻，详情页 nav:false；每页写 pattern（overview／list／form／detail／compare／checklist／settings／content）套固定骨架；工作台和看板形态每页必须有 ui-page-head，页头不写 40 字以上的说明。响应式：ui.css 增加 600px 以下的通用规则（列表行换行、分段切换与页头操作铺满并可横滑、步骤条横滑、指标卡两列），页面不必各写媒体查询；生成后按 1280／820／390 三个宽度检查无横向滚动。示例按新顺序排为 总览 → 导入会议 → 需求复核 → 业务模块 → 版本与更新 → 交付。
+- 调整（2026-11-29）：改名 ProDo（Product Done）。Skill 名称与目录改为 `prodo`，仓库改为 `SUertee/ProDo`，安装命令改为 `npx skills add SUertee/ProDo -g`，旧名需 `npx skills remove product-requirements -g` 后重装；版本 0.4.0。工作台内部消息类型和本地服务标识沿用原名，不影响使用。

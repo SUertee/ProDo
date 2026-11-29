@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import unittest
 
-ASSETS = Path(__file__).resolve().parents[1] / 'product-requirements/assets'
+ASSETS = Path(__file__).resolve().parents[1] / 'prodo/assets'
 COLOUR = re.compile(r'#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\(')
 FONT_SIZE = re.compile(r'font-size\s*:\s*([^;}]+)')
 RADIUS = re.compile(r'border-radius\s*:\s*([^;}]+)')

@@ -9,7 +9,7 @@ import unittest
 import wave
 import zipfile
 
-PACKAGE = Path(__file__).resolve().parents[1] / 'product-requirements'
+PACKAGE = Path(__file__).resolve().parents[1] / 'prodo'
 sys.path.insert(0, str(PACKAGE / 'scripts'))
 sys.path.insert(0, str(PACKAGE.parent / 'tools'))
 from package_skill import build, MAX_FILES

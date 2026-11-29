@@ -1,6 +1,6 @@
 # Archify 参考
 
-上游为 [tt-a1i/archify](https://github.com/tt-a1i/archify)，当前工程固定提交 `e37848822238e3a61b12739185cdadd49843a620`。主入口为仓库中的 archify/SKILL.md。来源、提交与环境变量在 [integrations.json](../../product-requirements/integrations.json) 维护。
+上游为 [tt-a1i/archify](https://github.com/tt-a1i/archify)，当前工程固定提交 `e37848822238e3a61b12739185cdadd49843a620`。主入口为仓库中的 archify/SKILL.md。来源、提交与环境变量在 [integrations.json](../../prodo/integrations.json) 维护。
 
 ## 参考与接入范围
 
@@ -13,7 +13,7 @@
 从仓库根目录执行以下命令获取实际入口，再读取对应 SKILL.md。
 
 ```bash
-python3 product-requirements/scripts/generate_artifacts.py --locate archify
+python3 prodo/scripts/generate_artifacts.py --locate archify
 ```
 
 实现副本位于工程旁的 skill-dependencies/archify/，可使用 ARCHIFY_SKILL_DIR 指向其他安装位置。当前固定版本采用 Apache-2.0，分发时遵守上游 LICENSE、NOTICE 和适用第三方声明。上游文件与许可证保存在该实现副本中。

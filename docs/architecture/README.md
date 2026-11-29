@@ -36,7 +36,7 @@ flowchart TD
 
 ## 工程位置
 
-- product-requirements/SKILL.md 为编排入口，references/ 保存执行规则和数据约定。
+- prodo/SKILL.md 为编排入口，references/ 保存执行规则和数据约定。
 - assets/ 保存 PRD 模板与通用 UI 样式，scripts/ 保存当前实际工具。
 - Archify 与 Schema Canvas 由 integrations.json 和依赖定位工具接入，实际实现保存在配置的位置。
 - 项目结果建议写入 runs/项目标识/版本/，输入、草稿和确认基线分别引用版本。

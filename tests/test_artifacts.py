@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements/scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo/scripts'))
 import build_documents as build
 from generate_artifacts import archify_architecture, archify_modules, generate, resolve, schema_canvas
 from prototype import generate_prototype
@@ -35,7 +35,7 @@ class ArtifactTests(unittest.TestCase):
         build.publish(self.project, self.sources, run, artifact_root=generated, artifact_records=[record])
         manifest = json.loads((run / 'manifest.json').read_text())
         artifact = next(item for item in manifest['artifacts'] if item['path'] == 'prototype/index.html')
-        self.assertEqual(artifact['generator'], 'product-requirements/prototype')
+        self.assertEqual(artifact['generator'], 'prodo/prototype')
         self.assertEqual(artifact['audience'], 'internal')
         self.assertTrue((run / artifact['path']).is_file())
         self.assertIn('prototype/index.html', (run / 'workbench/index.html').read_text())

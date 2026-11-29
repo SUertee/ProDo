@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements/scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo/scripts'))
 from prototype_design import build, check_design, validate_nfrs
 from prototype_fixture import exercise_designed, service_desk_project
 

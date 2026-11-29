@@ -37,7 +37,7 @@ PM／FDE 从客户会议、录音或逐字稿创建项目，结合前情形成�
 | 技术设计 | 图示生成状态、流程架构／数据库／API、来源与版本 | 缺依赖、字段一致、关系、嵌入、键盘标签 |
 | 评审记录 | 定义／发布两个阶段、意见保存与应用、差异、客户包选择 | revision 冲突、版本匹配、重复应用、内部资料范围 |
 
-页面视觉与内容规范沿用 [工作台规范](../../product-requirements/references/ui-design.md)，实现资源继续维护在包内 assets。
+页面视觉与内容规范沿用 [工作台规范](../../prodo/references/ui-design.md)，实现资源继续维护在包内 assets。
 
 ## 执行与数据协议
 
@@ -82,7 +82,7 @@ PM／FDE 从客户会议、录音或逐字稿创建项目，结合前情形成�
 
 2026-11-17 核对华为云官方活动指南，当前明确列出码道 IDE 和码道 CodeArts 网页端作为 Skill 创作与市场上传入口。项目优先以码道 IDE 联调本地文件、Python 脚本和 HTML 工作台，实际安装、加载和自动任务调用分别验收。[官方活动指南](https://support.huaweicloud.com/offers-codeartsagent/codeartsagent_offers_0008.html)
 
-官方 IDE 规范要求技能目录与 SKILL.md 的 name 一致，支持项目级 `.codeartsdoer/skills/` 和本地 ZIP 导入。当前包名统一为 `product-requirements`。IDE 导入 ZIP 限制为 5 MB，比赛提交限制需在提交时另行核对。宿主实测记录安装版本、依赖路径、输入及真实输出，客户原型部署目标独立记录。[官方技能规范](https://support.huaweicloud.com/usermanual-codeartsagent/codeartsagent_ug_0024.html)
+官方 IDE 规范要求技能目录与 SKILL.md 的 name 一致，支持项目级 `.codeartsdoer/skills/` 和本地 ZIP 导入。当前包名统一为 `prodo`。IDE 导入 ZIP 限制为 5 MB，比赛提交限制需在提交时另行核对。宿主实测记录安装版本、依赖路径、输入及真实输出，客户原型部署目标独立记录。[官方技能规范](https://support.huaweicloud.com/usermanual-codeartsagent/codeartsagent_ug_0024.html)
 
 #### 验证项目
 

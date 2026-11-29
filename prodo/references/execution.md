@@ -5,20 +5,20 @@
 ## 创建与分析
 
 ```bash
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   init --project-id demo --name 客户项目 --output runs/demo/v0
 
-python3 product-requirements/scripts/ingest_material.py \
+python3 prodo/scripts/ingest_material.py \
   --input /path/to/meeting.srt --project-id demo --workspace runs/demo/inbox
 
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   prepare --run-dir runs/demo/v0 --job JOB-实际编号 --version v1
 ```
 
 prepare 返回 request_path。读取同目录 request.json、baseline.json、sources.jsonl，依据 [建模流程](workflow.md) 和 [项目格式](project-data.md) 整理完整 project.json。显式前情材料通过重复的 `--context-job` 指定。保留 REQ ID、未知项及锁定字段，新增需求保持草稿。
 
 ```bash
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   complete --request-id AN-实际编号 --project /path/to/project.json
 ```
 
@@ -27,7 +27,7 @@ python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
 已有宿主命令适配器可使用 execute。配置 JSON 的 argv 为参数数组，命令从 stdin 接收包含 request、baseline、sources 的 JSON，在 stdout 返回完整项目 JSON。配置可含 provider、model、timeout_seconds。stderr 用于诊断。凭据由本机环境提供。
 
 ```bash
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   execute --request-id AN-实际编号 --command-config /path/to/analysis.json
 ```
 
@@ -36,10 +36,10 @@ python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
 工作台“功能需求”可编辑字段与锁定选项，“评审记录”保存定义确认。应用意见会生成新版本。definition 评审绑定 project_id、artifact_version、decision_id 和 target，确认后的需求才进入原型生成。人工修改新增来源依据，分析结果中的锁定冲突写入 diff。运行 `generate` 前，若选择 `modules`、`architecture` 或 `workflow`，先准备 Archify；选择 `erd`，先准备 Schema Canvas。两者都按 [定位与按需下载](#缺少依赖时按需下载) 处理。
 
 ```bash
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   apply-review --run-dir /path/to/v1 --notes /path/to/review.json --version v2
 
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   generate --run-dir /path/to/v2 --version v3 \
   --kind modules --kind architecture --kind workflow --kind erd --kind prototype
 ```
@@ -56,7 +56,7 @@ python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
 原型复核记录使用 release 阶段，target 为实际 HTML 路径。确认匹配版本后，选择客户可见文件。
 
 ```bash
-python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
+python3 prodo/scripts/workflow.py --workspace runs/demo/inbox \
   release --run-dir /path/to/v3 --notes /path/to/release-review.json \
   --file prototype/index.html
 ```
@@ -66,10 +66,10 @@ python3 product-requirements/scripts/workflow.py --workspace runs/demo/inbox \
 ## 本地工作台与后台接收
 
 ```bash
-python3 product-requirements/scripts/serve_workbench.py \
+python3 prodo/scripts/serve_workbench.py \
   --run-dir /path/to/version --workspace runs/demo/inbox --port 8765
 
-python3 product-requirements/scripts/intake_runner.py \
+python3 prodo/scripts/intake_runner.py \
   --run-dir /path/to/version --workspace runs/demo/inbox \
   --input-dir /path/to/incoming --watch
 ```
@@ -99,7 +99,7 @@ python3 product-requirements/scripts/intake_runner.py \
 - 无法询问用户的无人值守运行默认跳过下载。
 - 跳过或下载失败时照常运行生成器，缺失依赖的成果在 generation.json 中记为 failed 并保留原因，其余成果继续生成。工作台对技术架构、业务模块、业务流程和数据模型改用内置画法显示（同一种方框连线样式，点选方框看详情）；这些内置显示不写入 generation.json，也不算该成果已生成。
 
-从 `product-requirements/` 运行以下 Bash 命令，`capability` 取 `archify`、`schema-canvas` 或 `ui-ux-pro-max`，缺几个就各运行一次。下载完成并定位成功后，读取返回的 `SKILL.md` 和该任务需要的上游参考，再在带有同一环境变量（`ARCHIFY_SKILL_DIR`、`SCHEMA_CANVAS_SKILL_DIR` 或 `UI_UX_PRO_MAX_SKILL_DIR`）的环境中运行生成器或查询脚本。UI/UX Pro Max 的脚本只用 Python 标准库、不联网，结果只当建议，不覆盖用户要求和本 Skill 的规则。若下一条工具调用启动了新 shell，显式传入这个环境变量。
+从 `prodo/` 运行以下 Bash 命令，`capability` 取 `archify`、`schema-canvas` 或 `ui-ux-pro-max`，缺几个就各运行一次。下载完成并定位成功后，读取返回的 `SKILL.md` 和该任务需要的上游参考，再在带有同一环境变量（`ARCHIFY_SKILL_DIR`、`SCHEMA_CANVAS_SKILL_DIR` 或 `UI_UX_PRO_MAX_SKILL_DIR`）的环境中运行生成器或查询脚本。UI/UX Pro Max 的脚本只用 Python 标准库、不联网，结果只当建议，不覆盖用户要求和本 Skill 的规则。若下一条工具调用启动了新 shell，显式传入这个环境变量。
 
 ```bash
 capability=archify &&

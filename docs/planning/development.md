@@ -67,13 +67,13 @@
 | 技术设计 | 三类标签、字段表、关系、接口草案与需求回查 | 已实现业务流程和 ERD 适配与登记，补充复杂模型验收 |
 | 评审记录 | 对象、结论、意见、记录人、版本绑定保存、导出、并发冲突反馈 | 已实现应用决定与发布复核，补充公网客户验收 |
 
-页面规范统一在 [Skill references/ui-design.md](../../product-requirements/references/ui-design.md)，实际模板统一在包内 assets。
+页面规范统一在 [Skill references/ui-design.md](../../prodo/references/ui-design.md)，实际模板统一在包内 assets。
 
 ## 分析与生成的执行方式
 
 本地运行器处理接收、预处理和评审存储。语义需求分析由主 Skill 所在宿主执行，读取接收箱的 sources.jsonl 与 analysis-request.md，再结合前情和已有基线整理 project.json。结构化输入通过 build_documents.py 校验与生成新目录。
 
-接收完成、来源可读、语义分析完成、人工确认和客户发布各自记录。本地运行器通过分析请求和命令协议完成交接，并持久保存执行状态。常驻目录接收与妙记轮询已实现，比赛宿主的实际自动调用方式待验证。运行命令见 [运行流程](../../product-requirements/references/execution.md)。
+接收完成、来源可读、语义分析完成、人工确认和客户发布各自记录。本地运行器通过分析请求和命令协议完成交接，并持久保存执行状态。常驻目录接收与妙记轮询已实现，比赛宿主的实际自动调用方式待验证。运行命令见 [运行流程](../../prodo/references/execution.md)。
 
 ## 测试流程
 

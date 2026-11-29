@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'product-requirements/scripts/build_documents.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'prodo/scripts/build_documents.py'
 spec = importlib.util.spec_from_file_location('build_documents', SCRIPT)
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
@@ -260,7 +260,7 @@ class DocumentBundleTests(unittest.TestCase):
 
 class VagueWordingTests(unittest.TestCase):
     def test_vague_terms_enter_review_questions_for_requirements_and_nfrs(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements/scripts'))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo/scripts'))
         from build_documents import collect_questions
         project = {'requirement_profile': {}, 'business_model': {'entities': []}, 'pages': [{}],
                    'requirements': [{'requirement_id': 'REQ-001', 'title': '推荐', 'review_status': 'draft', 'evidence_type': 'explicit',

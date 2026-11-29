@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 import zipfile
 
-PACKAGE = Path(__file__).resolve().parent.parent / 'product-requirements'
+PACKAGE = Path(__file__).resolve().parent.parent / 'prodo'
 MAX_FILES = 30
 NAME = PACKAGE.name
 FIXED_TIMESTAMP = (1980, 1, 1, 0, 0, 0)

@@ -7,7 +7,7 @@ build_documents.py 消费 project.json 与 sources.jsonl，生成内部文档草
 从仓库根目录执行，输入路径替换为实际文件，输出目录使用新的项目版本。
 
 ```bash
-python3 product-requirements/scripts/build_documents.py \
+python3 prodo/scripts/build_documents.py \
   --project runs/input/project.json \
   --sources runs/input/sources.jsonl \
   --output runs/demo/v0.1

@@ -6,7 +6,7 @@ const {JSDOM} = require('jsdom');
 const run = path.resolve(process.argv[2]);
 const dom = new JSDOM(fs.readFileSync(path.join(run,'workbench/index.html'),'utf8'), {url:'http://127.0.0.1:8765/workbench/index.html#technical',runScripts:'outside-only'});
 const w = dom.window, d = w.document;
-w.eval(fs.readFileSync(path.join(__dirname,'../product-requirements/assets/workbench.js'),'utf8'));
+w.eval(fs.readFileSync(path.join(__dirname,'../prodo/assets/workbench.js'),'utf8'));
 const frame = d.querySelector('.architecture-preview');
 assert(frame);
 assert.equal(frame.getAttribute('sandbox'),'allow-scripts');

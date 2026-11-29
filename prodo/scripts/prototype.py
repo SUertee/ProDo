@@ -75,5 +75,5 @@ def generate_prototype(project, root):
     output = Path(root) / 'prototype/index.html'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(template, encoding='utf-8')
-    return {'path': 'prototype/index.html', 'generator': 'product-requirements/prototype', 'generator_version': '0.1',
+    return {'path': 'prototype/index.html', 'generator': 'prodo/prototype', 'generator_version': '0.1',
             'validation_results': ['Confirmed requirement scope and page behavior checked', 'Form/list interactions use local simulated state', 'Browser task exercise pending']}
