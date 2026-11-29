@@ -4,6 +4,7 @@
     <img alt="ProDo" src="docs/assets/brand/prodo-wordmark-light.svg" height="96">
   </picture>
 </p>
+<p align="center"><b>Get your product done.</b></p>
 
 # ProDo · Product Done
 

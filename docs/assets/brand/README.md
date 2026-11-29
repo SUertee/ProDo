@@ -7,7 +7,9 @@
 | `prodo-icon.svg`、`prodo-icon-1024.png` | 方形图标「p.」：首字母加句点，用于 Skill 市场、应用图标 |
 | `prodo-avatar.svg`、`prodo-avatar-1024.png` | 圆形头像，用于 GitHub、小红书等会裁成圆形的位置 |
 
-用法：横向位置只用字标，方形位置只用图标，两者不并排；字标下方可加细字距的 `PRODUCT DONE`。
+Slogan：**Get your product done.**（中文语境可写「把产品做完」）。句末的句点和字标、图标里的红点是同一个意思：做完了。
+
+用法：横向位置只用字标，方形位置只用图标，两者不并排；字标下方可加细字距的 `GET YOUR PRODUCT DONE`。
 
 | 颜色 | 值 |
 | --- | --- |
