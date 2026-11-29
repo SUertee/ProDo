@@ -17,7 +17,7 @@
 - 产品规则在 PRODUCT.md 和主 Skill 的需求流程中维护，UI 的有效规范统一在包内 references/ui-design.md。
 - architecture 定义模块与交接数据，planning 定义开发顺序、依赖和验收标准，progress 记录实际实现与验证，features 对照实际代码描述能力。
 - 参考资料保留来源和采用位置，参考副本的示例业务数据按来源标明。
-- 主 Skill 位于 product-requirements/，docs 中的工程文档按具体任务读取。
+- 主 Skill 位于 prodo/，docs 中的工程文档按具体任务读取。
 - 新功能只增加有实际内容的文档，更新时修复入口与相对链接。
 
 本组织方式参考用户既有 ScreenDeck docs 的导航与事实口径、FinDesk docs 的产品／设计／架构／路线职责，老板不在家 docs 的 planning／progress 的用途划分，以及 ParTrace Vision docs 的模块输入输出与交接表。它们提供文档组织参考，当前项目的有效规则以本仓库为准。

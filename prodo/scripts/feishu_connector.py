@@ -159,7 +159,7 @@ def download_media(token, root):
         raise ConnectorError('Feishu did not return one official HTTPS download link for this recording.')
     target_dir = root / 'downloads'
     target_dir.mkdir(exist_ok=True)
-    with urlopen(Request(links[0], headers={'User-Agent': 'product-requirements-skill'}), timeout=60) as response:
+    with urlopen(Request(links[0], headers={'User-Agent': 'prodo-skill'}), timeout=60) as response:
         if not media_host_allowed(response.geturl()):
             raise ConnectorError('The recording link redirected away from Feishu.')
         size = int(response.headers.get('Content-Length') or 0)

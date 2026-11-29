@@ -81,7 +81,7 @@ async function settle() {
   for (let count = 0; count < 6; count++) await new Promise(resolve => setImmediate(resolve));
 }
 (async () => {
-  window.eval(fs.readFileSync(path.join(repository, 'product-requirements/assets/workbench.js'), 'utf8'));
+  window.eval(fs.readFileSync(path.join(repository, 'prodo/assets/workbench.js'), 'utf8'));
   await settle();
   assert.equal(document.querySelectorAll('[data-view]').length, 7);
   navigate('materials');

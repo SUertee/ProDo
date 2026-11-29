@@ -565,7 +565,7 @@ def generate_designed_prototype(project, root):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(build(project, design, report), encoding='utf-8')
     shown = sum(1 for row in report['nfrs'] if row['kind'] == 'shown')
-    return {'path': 'prototype/index.html', 'generator': 'product-requirements/prototype-design', 'generator_version': '0.2', 'coverage': report,
+    return {'path': 'prototype/index.html', 'generator': 'prodo/prototype-design', 'generator_version': '0.2', 'coverage': report,
             'validation_results': [
                 f"{len(report['pages'])} designed pages checked against confirmed FR/NFR",
                 f"Requirements covered {len(report['requirements']['covered'])}/{report['requirements']['in_scope']}, excluded with reason {len(report['requirements']['excluded'])}",

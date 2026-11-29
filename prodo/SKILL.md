@@ -1,15 +1,15 @@
 ---
-name: product-requirements
-description: 将客户会议录音、逐字稿与前情资料整理为带依据的产品需求，生成内部 PRD、HTML 工作台及经确认的交互原型，并处理后续反馈与需求变更。适用于 PM、FDE 的客户需求沟通和开发准备。
+name: prodo
+description: ProDo（Product Done，产品需求落地）：将客户会议录音、逐字稿与前情资料整理为带依据的产品需求，生成内部 PRD、HTML 工作台及经确认的交互原型，并处理后续反馈与需求变更。适用于 PM、FDE 的客户需求沟通和开发准备。
 metadata:
-  version: 0.3.1
+  version: 0.4.0
   requires:
     bins: ["python3"]
   optional:
     bins: ["lark-cli", "ffmpeg"]
 ---
 
-# 产品需求落地 Skill
+# ProDo · 产品需求落地
 
 以录音为核心输入，结合客户背景与历史项目形成项目定义。先生成内部讨论材料，经确认后再生成客户原型。
 

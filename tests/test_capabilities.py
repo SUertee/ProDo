@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements/scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo/scripts'))
 import generate_artifacts as resolve_capability
 
 
@@ -14,7 +14,7 @@ class CapabilityLookupTests(unittest.TestCase):
     def test_host_sibling_skill_and_explicit_override(self):
         with tempfile.TemporaryDirectory() as directory:
             skills = Path(directory) / '.codeartsdoer/skills'
-            root = skills / 'product-requirements'
+            root = skills / 'prodo'
             script = root / 'scripts/generate_artifacts.py'
             script.parent.mkdir(parents=True)
             (root / 'integrations.json').write_text(json.dumps({'archify': {'environment_variable': 'ARCHIFY_SKILL_DIR'}}))

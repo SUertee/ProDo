@@ -7,18 +7,18 @@
 从仓库根目录运行，run-dir 使用已生成版本，workspace 使用当前项目的本地接收箱。
 
 ```bash
-python3 product-requirements/scripts/serve_workbench.py \
+python3 prodo/scripts/serve_workbench.py \
   --run-dir runs/intake-development/workbench-live \
   --workspace runs/intake-development/session-inbox \
   --port 8765
 ```
 
-打开命令返回的工作台地址。在会议素材页导入文件或指定妙记，评审页记录意见。静态 HTML 可以独立浏览，本地运行器提供导入、分析任务、评审应用、生成和客户包。完整链路见 [运行流程](../../product-requirements/references/execution.md)。
+打开命令返回的工作台地址。在会议素材页导入文件或指定妙记，评审页记录意见。静态 HTML 可以独立浏览，本地运行器提供导入、分析任务、评审应用、生成和客户包。完整链路见 [运行流程](../../prodo/references/execution.md)。
 
 ## 文件接入
 
 ```bash
-python3 product-requirements/scripts/ingest_material.py \
+python3 prodo/scripts/ingest_material.py \
   --input /path/to/meeting.mp4 \
   --workspace runs/customer/inbox \
   --project-id customer-demo
@@ -39,7 +39,7 @@ python3 product-requirements/scripts/ingest_material.py \
 ## 飞书 Connector
 
 ```bash
-python3 product-requirements/scripts/feishu_connector.py \
+python3 prodo/scripts/feishu_connector.py \
   --minutes 'https://example.feishu.cn/minutes/<minute_token>' \
   --workspace runs/customer/inbox \
   --project-id customer-demo

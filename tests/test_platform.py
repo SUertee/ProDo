@@ -6,7 +6,7 @@ import types
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements/scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo/scripts'))
 import feishu_connector
 import workflow
 

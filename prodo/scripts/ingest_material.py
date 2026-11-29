@@ -108,7 +108,7 @@ def ingest(input_path, workspace, project_id, provenance=None, retry=False, rela
             '保留原话定位和未知字段，经核对后调用 build_documents.py 生成新的文档与工作台版本。\n', encoding='utf-8')
         job['files']['analysis_request'] = 'analysis-request.md'
         if job['status'] == 'ready_for_analysis':
-            job['next_action'] = 'Run the product-requirements Skill using sources.jsonl and the existing baseline.'
+            job['next_action'] = 'Run the prodo Skill using sources.jsonl and the existing baseline.'
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         job.update(status='failed', error=str(error))
     try:

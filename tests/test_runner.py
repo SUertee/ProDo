@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements/scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo/scripts'))
 from build_documents import publish
 from ingest_material import ingest
 from intake_runner import IntakeRunner, transcribe

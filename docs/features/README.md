@@ -1,6 +1,6 @@
 # 当前实际功能
 
-2026-11-17，按源码、自动回归、合成演练和真实素材分别记录。功能验收条件见 [开发 Spec](../planning/functional-spec.md)，操作命令见 [运行流程](../../product-requirements/references/execution.md)。
+2026-11-17，按源码、自动回归、合成演练和真实素材分别记录。功能验收条件见 [开发 Spec](../planning/functional-spec.md)，操作命令见 [运行流程](../../prodo/references/execution.md)。
 
 | 范围 | 已实现行为 | 实际验证与限制 |
 | --- | --- | --- |
@@ -28,9 +28,9 @@
 
 ```bash
 python3 -m unittest discover -s tests -q
-node --check product-requirements/assets/workbench.js
-python3 product-requirements/scripts/workflow.py --help
-python3 product-requirements/scripts/intake_runner.py --help
+node --check prodo/assets/workbench.js
+python3 prodo/scripts/workflow.py --help
+python3 prodo/scripts/intake_runner.py --help
 ```
 
 DOM 回归需可解析的 jsdom 模块，使用外部环境安装的 jsdom 或 NODE_PATH 指向已有依赖，传入含 workbench 与 prototype 的合成版本目录。
@@ -77,6 +77,6 @@ node tests/check_workbench.cjs /path/to/synthetic/version
 
 ### 会议现场复核
 
-评审记录分为负责人复核和客户复核。负责人保存内部决定，并可生成一份绑定当前版本的客户问卷。客户在独立的局域网端口点选或补充，回答进入同项目接收箱。使用方法见[工作台规范](../../product-requirements/references/ui-design.md#会议中的客户复核)。
+评审记录分为负责人复核和客户复核。负责人保存内部决定，并可生成一份绑定当前版本的客户问卷。客户在独立的局域网端口点选或补充，回答进入同项目接收箱。使用方法见[工作台规范](../../prodo/references/ui-design.md#会议中的客户复核)。
 
 本地 Python HTTP 回归验证了选项补充、反馈入箱、重复提交去重、版本绑定，以及客户端口无法访问内部工作台。工作台脚本已通过 GJS 语法解析。多设备局域网和浏览器交互尚未验收。

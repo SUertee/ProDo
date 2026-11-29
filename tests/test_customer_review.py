@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'product-requirements' / 'scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prodo' / 'scripts'))
 from customer_review import CustomerReviewServer, read_feedback, validate_questions
 from serve_workbench import WorkbenchServer
 from workflow import initialize

@@ -1,6 +1,6 @@
 # Schema Canvas 参考
 
-来源为用户自有的 schema-canvas Skill（用户于 2026-11-15 确认拥有其内容），已公开在 [SUertee/schema-canvas](https://github.com/SUertee/schema-canvas)，当前工程固定提交 `26233b6ff6273c86f28e11f49aaced9dadb4eb01`，入口为仓库根目录的 SKILL.md。来源、提交与环境变量在 [integrations.json](../../product-requirements/integrations.json) 维护。许可证为 MIT。
+来源为用户自有的 schema-canvas Skill（用户于 2026-11-15 确认拥有其内容），已公开在 [SUertee/schema-canvas](https://github.com/SUertee/schema-canvas)，当前工程固定提交 `26233b6ff6273c86f28e11f49aaced9dadb4eb01`，入口为仓库根目录的 SKILL.md。来源、提交与环境变量在 [integrations.json](../../prodo/integrations.json) 维护。许可证为 MIT。
 
 ## 参考与接入范围
 
@@ -12,10 +12,10 @@
 ## 本地入口
 
 ```bash
-python3 product-requirements/scripts/generate_artifacts.py --locate schema-canvas
+python3 prodo/scripts/generate_artifacts.py --locate schema-canvas
 ```
 
-配置 SCHEMA_CANVAS_SKILL_DIR 可选择其他安装位置。本地找不到时按 [按需下载](../../product-requirements/references/execution.md#缺少依赖时按需下载) 下载固定提交。主 Skill 的统一数据与文件约定见 [输出合同](../../product-requirements/references/project-data.md)。
+配置 SCHEMA_CANVAS_SKILL_DIR 可选择其他安装位置。本地找不到时按 [按需下载](../../prodo/references/execution.md#缺少依赖时按需下载) 下载固定提交。主 Skill 的统一数据与文件约定见 [输出合同](../../prodo/references/project-data.md)。
 
 
 ## 在本项目中的采用位置

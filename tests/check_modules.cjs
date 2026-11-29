@@ -8,7 +8,7 @@ const dom = new JSDOM(fs.readFileSync(path.join(run, 'workbench/index.html'), 'u
 const w = dom.window;
 const d = w.document;
 const data = JSON.parse(d.getElementById('workbench-data').textContent);
-w.eval(fs.readFileSync(path.join(__dirname,'../product-requirements/assets/workbench.js'),'utf8'));
+w.eval(fs.readFileSync(path.join(__dirname,'../prodo/assets/workbench.js'),'utf8'));
 function button(text) { const result = [...d.querySelectorAll('button')].find(item => item.textContent === text); assert(result,text); return result; }
 function detail() { return (d.querySelector('.module-detail') || d.querySelector('.requirement-list-layout')).textContent; }
 function event(id, source) { w.dispatchEvent(new w.MessageEvent('message',{data:{type:'product-requirements:module-select',id},source})); }

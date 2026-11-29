@@ -77,7 +77,7 @@ assert.equal(opened[count].url.searchParams.get('prefill_位置'), '工单（整
 // 2. Workbench mapping
 const page = new JSDOM(fs.readFileSync(path.join(run, 'workbench/index.html'), 'utf8'), {url: 'http://127.0.0.1:8765/workbench/index.html#prototype', runScripts: 'outside-only', virtualConsole: quiet});
 const pw = page.window, pd = pw.document;
-pw.eval(fs.readFileSync(path.join(__dirname, '../product-requirements/assets/workbench.js'), 'utf8'));
+pw.eval(fs.readFileSync(path.join(__dirname, '../prodo/assets/workbench.js'), 'utf8'));
 const data = JSON.parse(pd.getElementById('workbench-data').textContent);
 // The page shows only the prototype: no page chips beside it, a size switch above it.
 assert.equal(pd.querySelector('.prototype-layout .selection-list'), null, 'pages are switched inside the prototype');
@@ -117,7 +117,7 @@ assert.match(mapping(), /处理过程留痕/, 'navigation inside the frame updat
 if (process.argv[3]) {
   const other = path.resolve(process.argv[3]);
   const empty = new JSDOM(fs.readFileSync(path.join(other, 'workbench/index.html'), 'utf8'), {url: 'http://127.0.0.1:8765/workbench/index.html#prototype', runScripts: 'outside-only', virtualConsole: quiet});
-  empty.window.eval(fs.readFileSync(path.join(__dirname, '../product-requirements/assets/workbench.js'), 'utf8'));
+  empty.window.eval(fs.readFileSync(path.join(__dirname, '../prodo/assets/workbench.js'), 'utf8'));
   const items = [...empty.window.document.querySelectorAll('.prototype-checklist li strong')].map(node => node.textContent);
   assert.deepEqual(items, ['确认功能需求', '补全验收标准', '确认非功能需求']);
   assert.equal(empty.window.document.querySelector('.prototype-frame'), null);
@@ -130,7 +130,7 @@ if (process.argv[3]) {
 // 4. Non-functional requirements are reviewed on the 功能需求 page, in their own group.
 {
   const nfrDom = new JSDOM(fs.readFileSync(path.join(run, 'workbench/index.html'), 'utf8'), {url: 'http://127.0.0.1:8765/workbench/index.html#modules', runScripts: 'outside-only', virtualConsole: quiet});
-  nfrDom.window.eval(fs.readFileSync(path.join(__dirname, '../product-requirements/assets/workbench.js'), 'utf8'));
+  nfrDom.window.eval(fs.readFileSync(path.join(__dirname, '../prodo/assets/workbench.js'), 'utf8'));
   const nd = nfrDom.window.document;
   assert.ok([...nd.querySelectorAll('.requirement-group')].some(node => node.textContent === '非功能需求'), 'NFR group in the requirement list');
   const choice = [...nd.querySelectorAll('.requirement-choice')].find(node => /^NFR-/.test(node.dataset.requirementId));
@@ -154,7 +154,7 @@ if (process.argv[3]) {
     throw new Error('Unexpected request ' + url);
   };
   rw.navigator.clipboard = {writeText: async text => { rw.copied = text; }};
-  rw.eval(fs.readFileSync(path.join(__dirname, '../product-requirements/assets/workbench.js'), 'utf8'));
+  rw.eval(fs.readFileSync(path.join(__dirname, '../prodo/assets/workbench.js'), 'utf8'));
   const settle = async () => { for (let count = 0; count < 8; count++) await new Promise(resolve => setImmediate(resolve)); };
   await settle();
   const bar = () => rd.querySelector('.prototype-review-bar').textContent;

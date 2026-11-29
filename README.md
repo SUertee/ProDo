@@ -1,8 +1,8 @@
-# 产品需求落地 Skill
+# ProDo · Product Done
 
-**把一场客户会议，变成一份有据可查、经人确认的需求和一个能点的产品原型。**
+**让更多人把想法做成自己的产品：一场会议进来，一份经人确认的需求和一个能点的产品原型出去。**
 
-面向 PM 和 FDE（一线交付工程师）。把会议录音、逐字稿或飞书妙记交给 Skill，它会整理出需求、方案、PRD 和一个本地工作台；团队在工作台里逐条确认后，再生成给客户看的交互原型。之后的会议和客户反馈会接着更新同一个项目，形成新版本。
+ProDo（产品需求落地 Skill）想帮更多人更快地把产品做出来、落下地。面向 PM、FDE（一线交付工程师），也面向想把点子变成产品的独立开发者和小团队。把会议录音、逐字稿或飞书妙记交给 Skill，它会整理出需求、方案、PRD 和一个本地工作台；团队在工作台里逐条确认后，再生成给客户看的交互原型。之后的会议和客户反馈会接着更新同一个项目，形成新版本。
 
 ## 解决什么问题
 
@@ -28,20 +28,26 @@
 **1. 安装**
 
 ```bash
-npx skills add SUertee/product-requirements-skill -g
+npx skills add SUertee/ProDo -g
 ```
 
-这条命令用 `npx`（Node.js 自带，临时下载并运行 npm 包）跑 [skills](https://github.com/vercel-labs/skills) 安装器，从 GitHub 拉取本仓库的 `product-requirements/`。加 `-g` 装到用户目录，所有项目可用；不加只装到当前项目。装完的位置（以 `-g` 为例）：
+这条命令用 `npx`（Node.js 自带，临时下载并运行 npm 包）跑 [skills](https://github.com/vercel-labs/skills) 安装器，从 GitHub 拉取本仓库的 `prodo/`。加 `-g` 装到用户目录，所有项目可用；不加只装到当前项目。装完的位置（以 `-g` 为例）：
 
 | 位置 | 内容 |
 | --- | --- |
-| `~/.agents/skills/product-requirements/` | Skill 正本，Codex 等直接读取 |
-| `~/.claude/skills/product-requirements` | 指向正本的符号链接，Claude Code 读取 |
+| `~/.agents/skills/prodo/` | Skill 正本，Codex 等直接读取 |
+| `~/.claude/skills/prodo` | 指向正本的符号链接，Claude Code 读取 |
 | `~/.agents/.skill-lock.json` | 锁文件：记录来源仓库、提交和 Skill 文件夹的哈希，用来判断有没有新版本 |
 
-默认装给本机检测到的 Agent，也可以用 `-a claude-code codex` 指定。也可以手动把 `product-requirements/` 目录复制到所用工具的 Skill 目录。
+默认装给本机检测到的 Agent，也可以用 `-a claude-code codex` 指定。也可以手动把 `prodo/` 目录复制到所用工具的 Skill 目录。
 
 运行需要 Python 3.10 及以上（只用标准库）。macOS／Linux 用 `python3`，Windows 用 `python` 或 `py -3`。可选：`lark-cli` 用于读取飞书妙记，`ffmpeg` 用于处理录音录屏，Archify 图示需要 Node.js。`npx skills` 需要 Node.js 22.20 及以上。
+
+以前装过旧名 `product-requirements` 的，先删掉旧的再装：
+
+```bash
+npx skills remove product-requirements -g
+```
 
 **更新**
 
@@ -52,13 +58,13 @@ npx skills check -g
 ```
 
 ```bash
-npx skills update product-requirements -g
+npx skills update prodo -g
 ```
 
-- `check` 只检查不改动，有新版本时提示 `product-requirements has an update`；`update` 下载新版本并改写锁文件，Claude Code 的链接指向同一份正本，一起生效。项目内安装的去掉 `-g`。
-- 是否有新版本只看 `product-requirements/` 文件夹在 GitHub 上的哈希：只改 README、docs、tests 不会触发更新。
+- `check` 只检查不改动，有新版本时提示 `prodo has an update`；`update` 下载新版本并改写锁文件，Claude Code 的链接指向同一份正本，一起生效。项目内安装的去掉 `-g`。
+- 是否有新版本只看 `prodo/` 文件夹在 GitHub 上的哈希：只改 README、docs、tests 不会触发更新。
 - 刚推送时 `check` 偶尔还读到旧结果，过一会儿再查即可。
-- 要固定版本，按标签安装，例如 `npx skills add SUertee/product-requirements-skill#v0.3.0 -g`；锁文件会记住这个标签，之后 `check` 只和该标签比，想跟随最新版就按上面不带标签的命令重装。手动复制安装的，重新复制目录即可。
+- 要固定版本，按标签安装，例如 `npx skills add SUertee/ProDo#v0.4.0 -g`；锁文件会记住这个标签，之后 `check` 只和该标签比，想跟随最新版就按上面不带标签的命令重装。手动复制安装的，重新复制目录即可。
 - 已经生成的工作台和原型是单个 HTML，模板打包在文件里，不会随 Skill 更新而改变；下一次分析会议或在工作台生成新版本时才用上新模板。
 
 以上在 skills 1.9.0 上实测过（2026-11-27）。
@@ -66,7 +72,7 @@ npx skills update product-requirements -g
 **2. 在 Claude Code、码道等工具里直接说**
 
 ```text
-用产品需求落地 Skill 整理这份会议：/path/to/客户会议.srt，项目叫「售后工单系统」
+用 ProDo 整理这份会议：/path/to/客户会议.srt，项目叫「售后工单系统」
 ```
 
 ```text
@@ -111,7 +117,7 @@ Skill 会给出工作台的地址。在「功能需求」里逐条点确认、�
 | [Schema Canvas](docs/references/schema-canvas.md) | 交互式数据模型：实体、字段、关系，可搜索和聚焦 |
 | [UI/UX Pro Max](docs/references/ui-ux-pro-max.md) | 按产品类型制定原型的设计规范：主题色、字体、圆角、密度，以及交付前检查清单 |
 
-三者都不随 Skill 安装。本地已有时直接使用；找不到时，Agent 会先问你是否下载，同意后按 integrations.json 固定的提交从 GitHub 下载到临时目录（需要 git 和网络）。跳过或下载失败时，工作台退回内置的简易图示，原型使用内置默认设计规范。来源、固定版本和许可证见上面三个链接，定位配置见 [integrations.json](product-requirements/integrations.json)。
+三者都不随 Skill 安装。本地已有时直接使用；找不到时，Agent 会先问你是否下载，同意后按 integrations.json 固定的提交从 GitHub 下载到临时目录（需要 git 和网络）。跳过或下载失败时，工作台退回内置的简易图示，原型使用内置默认设计规范。来源、固定版本和许可证见上面三个链接，定位配置见 [integrations.json](prodo/integrations.json)。
 
 ## 当前状态
 
@@ -127,24 +133,25 @@ Skill 会给出工作台的地址。在「功能需求」里逐条点确认、�
 
 ```bash
 # 导入一次会议素材
-python3 product-requirements/scripts/ingest_material.py \
+python3 prodo/scripts/ingest_material.py \
   --input /path/to/meeting.srt --project-id demo --workspace runs/demo/inbox
 
 # 由已有的 project.json 和 sources.jsonl 生成文档与工作台
-python3 product-requirements/scripts/build_documents.py \
+python3 prodo/scripts/build_documents.py \
   --project runs/input/project.json --sources runs/input/sources.jsonl --output runs/demo/v1
 
 # 启动本地工作台（可评审、生成新版本）
-python3 product-requirements/scripts/serve_workbench.py \
+python3 prodo/scripts/serve_workbench.py \
   --run-dir runs/demo/v1 --workspace runs/demo/inbox --port 8765
 ```
 
-分析、评审、生成和客户包的完整命令见 [运行流程](product-requirements/references/execution.md)，飞书和音视频接入见 [本地运行说明](docs/features/intake.md)。
+分析、评审、生成和客户包的完整命令见 [运行流程](prodo/references/execution.md)，飞书和音视频接入见 [本地运行说明](docs/features/intake.md)。
 
 ## 更新记录
 
-版本号写在 [SKILL.md](product-requirements/SKILL.md) 的 `metadata.version`，发布时打同名 Git 标签。
+版本号写在 [SKILL.md](prodo/SKILL.md) 的 `metadata.version`，发布时打同名 Git 标签。
 
+- **0.4.0**（2026-11-29）：改名 ProDo（Product Done），Skill 名称和目录改为 `prodo`，仓库改为 `SUertee/ProDo`，旧名 `product-requirements` 需先删除再安装。原型加入页面规则（页面顺序、页面类型骨架、少文字、三档响应式）并由生成脚本检查；新增进度条、分段切换、时间线等组件；没装 Archify／Schema Canvas 时业务模块、流程和数据模型也有统一样式的内置图；版本记录可打开历史版本；接口为空时提示整理技术设计。
 - **0.3.1**（2026-11-29）：数据模型的实体和字段显示中文名与说明；会议素材页改为会议卡片列表，带时间戳的会议逐字稿可识别发言人；版本记录改为时间线；功能需求新增流程图标签；SKILL.md 补交付检查清单（原型必填项与可选项），没装 Archify 时相关测试跳过。
 - **0.3.0**（2026-11-27）：原型按「功能需求 → 方案模块 → UI 规范 → 页面实现」构建，页面标所属模块，样式只能用设计变量；用 UI/UX Pro Max 为每个项目定设计规范；技术设计按原型页面整理，原型页、接口、架构构件互相索引；原型新增页头、两栏、选项卡片、提示条、演示条等基础组件；修复工作台内点原型导航会载入整个工作台的问题。
 - 0.3.0 之前的版本没有打标签，改动见 [实现进展](docs/progress/implementation.md)。
@@ -152,8 +159,8 @@ python3 product-requirements/scripts/serve_workbench.py \
 ## 仓库结构
 
 ```text
-product-requirements-skill/
-├── product-requirements/   Skill 本体（安装时只需要这个目录）
+ProDo/
+├── prodo/   Skill 本体（安装时只需要这个目录）
 │   ├── SKILL.md            入口：任务路由、流程和原则
 │   ├── references/         执行、数据格式、原型和界面规范
 │   ├── assets/             工作台和原型的模板与样式
